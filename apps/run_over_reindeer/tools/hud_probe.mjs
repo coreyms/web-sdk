@@ -2,7 +2,7 @@
 // WATCHES: apps/run_over_reindeer/src/{components/Board.svelte,ui/hud/hudLayout.ts};
 // WATCHES: ; __reindeer.skipHud, data-skip, __reindeer.atRest, __reindeer.boardLayout, __reindeer.fixtures, __reindeer.gameType, __reindeer.hud, __reindeer.scene
 // WATCHES: ; data-title-sign, data-hud, data-hud-step, data-st, .hudp, .landing, .fb, .lb, .am-ui, .lbw, .value, .mp, .is-open, .mpsh, .layer
-// WATCHES: ; .modals, .panel, .sweep, .go, .spin, .cg, .rr, .rw, .rs, .fx, .halo, data-face, data-run
+// WATCHES: ; .modals, .panel, .sweep, .go, .spin, .cg, .rr, .rw, .rs, .fx, .halo, data-face, data-run, data-ring
 // THE HUD PROBE (the house glass HUD from Manticore, "Win over Balance, Drop 6" plus round 6, in this game's "Frost"
 // theme; ported from tools/manticore/hud_probe.js in the main repo). The HUD is HTML over the canvas (ui/Chrome*.svelte,
 // ui/hud/*: ui/hud/hudLayout.ts places it in the mockup's own px, scaled by the chrome's fit). At each size:
@@ -36,6 +36,12 @@
 //     ring turns in a round (data-run 1); the autoplay and free spins faces carry the thinned ring and no square; with
 //     reduced motion nothing on the Spin turns or loops at rest or in a round (the square only fades); the Spin's hit
 //     area at least 44 x 44 at every size
+//   · THE HOME POSE (section `home`, Corey 2026-11-20 "Fix it"): after each of ten rounds, a stop press, an autoplay run
+//     and a free spins round the ring rests at its home angle (0, the drawing's own) within 1 degree; in a round its angle
+//     never goes back (the press's 16 degree wind-back and the settle's swing back after the brake aside); through the
+//     brake its speed never rises by more than RING_STEP deg / ms from one frame to the next; the cruise before the brake
+//     stays within CRUISE_CAP of the loop's speed (it is steered so the standard brake lands home); at Regular the
+//     brake lasts at most 650 ms in at least 9 of 10 rounds
 //   · the words: no character outside printable ASCII in the HUD's and the Autoplay menu's visible text; in social mode
 //     (?social=true) also no restricted word (bet, buy, cash, money, paid, credit, gamble, wager, stake), aria included
 // With SHOTS=<dir> it saves the idle and the spinning HUD at each size (phones at device pixel ratio 3, the rest at 2).
@@ -696,6 +702,156 @@ async function socialWords(browser) {
 	await ctx.close();
 }
 
+/** THE HOME POSE: a frame by frame record of the ring (its two driven wrappers' angle, unwrapped, and the driver's phase,
+ *  data-ring) while `act` runs, then judged */
+const RING_STEP = 0.03;
+/** the ring's turbo rates and its cruise cap (ui/hud/spinRing.ts RING_RATE, CRUISE_CAP) */
+const RING_RATE = [1, 1.7, 2.6];
+const CRUISE_CAP = 0.4;
+const ringRecStart = (p) =>
+	p.evaluate(() => {
+		const rec = (window.__ringRec = { on: true, rows: [] });
+		const m = (el) => {
+			const v = getComputedStyle(el).transform.match(/matrix\(([^)]+)\)/);
+			if (!v) return 0;
+			const q = v[1].split(',').map(parseFloat);
+			return (Math.atan2(q[1], q[0]) * 180) / Math.PI;
+		};
+		let un = null;
+		let last = null;
+		const f = (t) => {
+			if (!rec.on) return;
+			const b = document.querySelector('.hudp button.spin');
+			const rw = b?.querySelector('.rw');
+			const rr = b?.querySelector('.rr');
+			if (rw && rr) {
+				const a = (((m(rw) + m(rr)) % 360) + 360) % 360;
+				if (un === null) un = a;
+				else {
+					let d = a - last;
+					if (d > 180) d -= 360;
+					if (d < -180) d += 360;
+					un += d;
+				}
+				last = a;
+				rec.rows.push({ t, a: un, mod: a, ph: b.dataset.ring, st: b.dataset.st, tb: +b.dataset.tb });
+			}
+			requestAnimationFrame(f);
+		};
+		requestAnimationFrame(f);
+	});
+const ringRecStop = (p) => p.evaluate(() => { const r = window.__ringRec; r.on = false; return r.rows; });
+/** judge one record: every brake (a run of data-ring brake frames) ends at home; no step back in a spin (after its
+ *  wind-up) or a brake (before its peak); the settle's swing back at most 9.5 degrees; no speed rise over RING_STEP */
+function ringJudge(rows, tag) {
+	const brakes = [];
+	let cur = null;
+	for (let i = 0; i < rows.length; i++) {
+		const r = rows[i];
+		if (r.ph === 'brake') {
+			if (!cur) cur = { from: i, to: i };
+			cur.to = i;
+		} else if (cur) {
+			brakes.push({ ...cur, restAt: i });
+			cur = null;
+		}
+	}
+	const homeOff = (a) => Math.min(Math.abs(((a % 360) + 360) % 360), 360 - Math.abs(((a % 360) + 360) % 360));
+	const rests = brakes.map((b) => Math.round(homeOff(rows[b.restAt].mod) * 10) / 10);
+	check(brakes.length > 0 && rests.every((x) => x <= 1), `home ${tag}: the ring rests at home after each brake (${rests.join(', ')} degrees off; ${brakes.length} brake(s))`, rests);
+	let back = 0;
+	let rise = 0;
+	let swing = 0;
+	for (const b of brakes) {
+		let peak = b.from;
+		for (let i = b.from; i <= b.to; i++) if (rows[i].a > rows[peak].a) peak = i;
+		for (let i = b.from + 1; i <= peak; i++) back = Math.max(back, rows[i - 1].a - rows[i].a);
+		for (let i = b.from + 2; i <= peak; i++) {
+			const s0 = (rows[i - 1].a - rows[i - 2].a) / Math.max(1, rows[i - 1].t - rows[i - 2].t);
+			const s1 = (rows[i].a - rows[i - 1].a) / Math.max(1, rows[i].t - rows[i - 1].t);
+			rise = Math.max(rise, s1 - s0);
+		}
+		let low = rows[peak].a;
+		for (let i = peak; i <= b.restAt; i++) low = Math.min(low, rows[i].a);
+		swing = Math.max(swing, rows[peak].a - low);
+	}
+	// in a spin: from 200 ms after it starts (its wind-back is over) the angle only goes forward
+	let spinBack = 0;
+	let spinFrom = null;
+	for (let i = 1; i < rows.length; i++) {
+		if (rows[i].ph === 'spin' && rows[i - 1].ph !== 'spin') spinFrom = rows[i].t;
+		if (rows[i].ph === 'spin' && rows[i - 1].ph === 'spin' && spinFrom !== null && rows[i].t - spinFrom > 200) spinBack = Math.max(spinBack, rows[i - 1].a - rows[i].a);
+	}
+	check(back <= 0.05 && spinBack <= 0.05, `home ${tag}: the angle never goes back in a round (spin ${Math.round(spinBack * 100) / 100}, brake ${Math.round(back * 100) / 100} degrees)`);
+	check(swing <= 9.5, `home ${tag}: the settle's swing back at most 9.5 degrees (${Math.round(swing * 10) / 10})`);
+	check(rise <= RING_STEP, `home ${tag}: through the brake the speed never rises by more than ${RING_STEP} deg / ms a frame (${Math.round(rise * 1000) / 1000})`);
+	// THE CRUISE STEER: the loop's speed (from 450 ms after the press, its spin-up over) within CRUISE_CAP of its own
+	let dev = 0;
+	spinFrom = null;
+	for (let i = 2; i < rows.length; i++) {
+		if (rows[i].ph === 'spin' && rows[i - 1].ph !== 'spin') spinFrom = rows[i].t;
+		if (rows[i].ph !== 'spin' || rows[i - 1].ph !== 'spin' || spinFrom === null || rows[i].t - spinFrom < 450 / RING_RATE[rows[i].tb || 0]) continue;
+		const vLoop = (360 * RING_RATE[rows[i].tb || 0]) / 840;
+		const vNow = (rows[i].a - rows[i - 1].a) / Math.max(1, rows[i].t - rows[i - 1].t);
+		dev = Math.max(dev, Math.abs(vNow / vLoop - 1));
+	}
+	check(dev <= CRUISE_CAP + 0.05, `home ${tag}: the cruise within ${CRUISE_CAP * 100} % of the loop's speed (largest ${Math.round(dev * 100)} %)`);
+	return { brakeMs: brakes.map((b) => Math.round(rows[b.restAt].t - rows[b.from].t)), dev };
+}
+
+async function ringHome(browser) {
+	const S = { name: 'home', vp: { width: 1440, height: 900 }, phone: false, touch: false, family: 'desktop' };
+	const { ctx, p, errs } = await boot(browser, S);
+	await settle(p, S);
+	await sleep(500);
+	// ten rounds, one record each; at Regular the brake is the standard one (270 + 300 ms) in at least 9 of 10
+	const lens = [];
+	for (let i = 1; i <= 10; i++) {
+		await ringRecStart(p);
+		await p.click(CONTROLS.spin);
+		await sleep(300);
+		await settle(p, S);
+		await sleep(900);
+		lens.push(...ringJudge(await ringRecStop(p), `round ${i}`).brakeMs);
+	}
+	check(lens.filter((x) => x <= 650).length >= 9, `home: at Regular the brake lasts at most 650 ms in at least 9 of 10 rounds (${lens.join(', ')} ms)`, lens);
+	// a stop press mid round
+	await ringRecStart(p);
+	await p.click(CONTROLS.spin);
+	await sleep(500);
+	await p.click(CONTROLS.spin).catch(() => {});
+	await settle(p, S);
+	await sleep(900);
+	ringJudge(await ringRecStop(p), 'a stop press');
+	// an autoplay run (stopped after its third round)
+	await p.click(CONTROLS.auto);
+	await sleep(700);
+	await p.click('.am-ui.layer.modals .go');
+	await sleep(700);
+	await ringRecStart(p);
+	await p.click(CONTROLS.spin);
+	for (let i = 0; i < 200; i++) {
+		const n = await p.evaluate(() => window.__ringRec.rows.filter((r, k, a) => k > 0 && r.ph === 'rest' && a[k - 1].ph === 'brake').length);
+		if (n >= 3) break;
+		await sleep(150);
+	}
+	await p.click(CONTROLS.spin).catch(() => {});
+	await settle(p, S, 180000);
+	await sleep(900);
+	ringJudge(await ringRecStop(p), 'autoplay');
+	// a free spins round (the fixture's natural free spins)
+	if (process.env.SKIPFS !== '1') {
+		await p.evaluate(() => window.__reindeer.fixtures.next('natural_free_spins'));
+		await ringRecStart(p);
+		await spinOnce(p);
+		await settle(p, S, 240000);
+		await sleep(900);
+		ringJudge(await ringRecStop(p), 'free spins');
+	}
+	check(errs.filter((x) => !/favicon/.test(x)).length === 0, 'home: no console errors', errs.slice(0, 5));
+	await ctx.close();
+}
+
 /** THE LANE RING WITH REDUCED MOTION (2026-11-20): nothing on the Spin turns or loops at rest or in a round; the stop
  *  square only fades in (the ring's driver checks the same query) */
 async function reducedMotion(browser) {
@@ -844,6 +1000,13 @@ async function flip(browser) {
 				await socialWords(browser);
 			} catch (e) {
 				check(false, 'social: ran to the end', String(e).slice(0, 300));
+			}
+		}
+		if (!ONLY.length || ONLY.includes('home')) {
+			try {
+				await ringHome(browser);
+			} catch (e) {
+				check(false, 'home: ran to the end', String(e).slice(0, 300));
 			}
 		}
 		if (!ONLY.length || ONLY.includes('reduced')) {

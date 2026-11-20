@@ -75,6 +75,8 @@
 	let btn: HTMLButtonElement | undefined = $state();
 	/** the ring is turning or braking (hud.css shows the trails at Turbo and Super Turbo only then) */
 	let ringRun = $state(false);
+	/** the ring driver's phase, for the probes (data-ring) */
+	let ringPhase = $state<'rest' | 'spin' | 'brake'>('rest');
 	let reduced = $state(false);
 	$effect(() => {
 		if (typeof matchMedia === 'undefined') return;
@@ -90,7 +92,10 @@
 			const rr = btn?.querySelector<HTMLElement>('.rr');
 			return rw && rr ? { rw, rr } : null;
 		},
-		(p) => (ringRun = p !== 'rest'),
+		(p) => {
+			ringRun = p !== 'rest';
+			ringPhase = p;
+		},
 	);
 	const turbo = () => controls.turboLevel() as 0 | 1 | 2;
 
@@ -108,13 +113,19 @@
 
 	// the round as the ring sees it: whether the board's spin was seen live, the stop pressed, the win flourish still due
 	let sawLive = false;
-	let wasLive = false;
 	let halted = false;
+	/** THE ROUND'S OWN START (game/boardPace.ts serial): the ring starts when this count changes, so a round that begins
+	 *  on the very frame the last one ends still starts it (a level such as `live` can stay high between two) */
+	let lastSerial = boardPace.serial();
+	let startedAt = 0;
+	let rebraked = false;
 	let winDue = false;
 	const startRing = () => {
 		halted = false;
+		rebraked = false;
 		sawLive = false;
 		winDue = true;
+		startedAt = performance.now();
 		if (reduced) return;
 		driver.start(turbo());
 		flash('goIn', 520);
@@ -126,7 +137,7 @@
 	const tick = () => {
 		if (reduced) {
 			if (driver.phase !== 'rest') driver.stop();
-			wasLive = boardPace.live();
+			lastSerial = boardPace.serial();
 			return;
 		}
 		const live = boardPace.live();
@@ -134,7 +145,12 @@
 		const t = turbo();
 		const M = ringMotion(t);
 		if (driver.phase === 'brake' && driver.settled()) driver.rest();
-		if (live && !wasLive && driver.phase !== 'spin') startRing();
+		const serial = boardPace.serial();
+		if (serial !== lastSerial) {
+			lastSerial = serial;
+			// (the press has already wound it up a moment ago: the same spin)
+			if (!(driver.phase === 'spin' && performance.now() - startedAt < 600)) startRing();
+		}
 		if (driver.phase === 'spin') {
 			if (live) sawLive = true;
 			const lead = M.brake + M.settle;
@@ -142,9 +158,15 @@
 			else if (restIn !== null && restIn <= lead) {
 				const k = Math.max(0.2, restIn / lead);
 				driver.brake(M.brake * k, M.settle * k, t);
+			} else if (restIn !== null) {
+				// THE HOME POSE: until the standard brake begins, the cruise is steered so that brake lands on home
+				driver.steer(restIn - lead, M.brake, performance.now());
 			} else if (!live && (sawLive || restingMode(mode))) driver.brake(M.brake, M.settle, t);
+		} else if (driver.phase === 'brake' && halted && !rebraked && restIn !== null) {
+			// a stop press while it brakes early: it re-plans home into the shortened round, from its own speed
+			rebraked = true;
+			driver.brake(Math.max(70, restIn * 0.62), Math.max(50, restIn * 0.38), t);
 		}
-		wasLive = live;
 	};
 	let raf = 0;
 	const needLoop = () => !restingMode(mode) || driver.phase !== 'rest';
@@ -182,7 +204,8 @@
 			lastFace = k;
 			if (!was || was === k) return;
 			if (driver.phase !== 'rest') driver.rest();
-			wasLive = false;
+			// a spin still live winds up again on the new face's ring
+			if (boardPace.live()) lastSerial = -1;
 			flash('pop', 420);
 			kick();
 		});
@@ -282,6 +305,7 @@
 	data-st={flip ? st : mode}
 	data-face="lane-ring"
 	data-run={ringRun ? '1' : '0'}
+	data-ring={ringPhase}
 	data-tb={turbo()}
 	style:left="{x}px"
 	style:top="{y}px"
