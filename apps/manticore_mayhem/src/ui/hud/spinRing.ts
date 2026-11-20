@@ -17,7 +17,8 @@
 // the loop's speed; it turns once in 0.84 s at Regular, 1.7x at Turbo, 2.6x at Super Turbo; 570 ms before the board is at
 // rest (270 brake + 300 settle on the road clock; 160 settle at Super Turbo) it brakes on a Hermite curve from its speed
 // to rest, overshoots 6 degrees and swings back over the settle. A stop press: it brakes into the shortened rest of the
-// round (0.62 brake, 0.38 settle). One head, so it rests wherever its brake takes it.
+// round (0.62 brake, 0.38 settle). THE HOME POSE (Corey 2026-11-20, "Fix it"): one head, so every brake is planned to
+// land on RING_HOME, the drawing's own angle (RingDriver.brake, HudSpin's tick chooses the moment).
 
 export type RingTheme = 'r' | 'm';
 
@@ -157,6 +158,52 @@ const anim = (el: Tracked, kf: Keyframe[], opt: KeyframeAnimationOptions) => {
 
 export type RingPhase = 'rest' | 'spin' | 'brake';
 
+/** THE HOME POSE (Corey 2026-11-20, "Fix it"): every brake lands the ring here, the drawing's own angle (rotation 0:
+ *  the chevron head's base at 52 degrees, its tip at 82, a little above 3 o'clock, pointing clockwise), which is the
+ *  pose the key shows before the first press. The idle hops at rest step from it (nine of 40 degrees, one turn a cycle),
+ *  so each cycle comes back to it. */
+export const RING_HOME = 0;
+/** THE CRUISE STEER: the loop's speed is held within this share of its own (0.4: the cruise of a Regular round, about
+ *  0.9 s, carries about 410 degrees, and a landing up to half a turn off home needs about 0.43 of it; 0.15 would leave
+ *  most rounds to the stretched brake), changed at most CRUISE_EASE of the loop's speed a ms (0.4 in 120 ms), and not
+ *  at all with under CRUISE_MIN_MS of cruise left (the brake takes what is left) */
+export const CRUISE_CAP = 0.4;
+const CRUISE_EASE = CRUISE_CAP / 120;
+const CRUISE_MIN_MS = 60;
+/** the brake's shares (home ahead / the ring's way at its speed): below SHARE_MIN home is too near to slow into, so the
+ *  next turn's home is taken; above SHARE_MAX the brake runs longer than asked */
+const SHARE_MIN = 0.15;
+const SHARE_MAX = 0.85;
+/** how far ahead home is (deg, clockwise, before the overshoot) for a brake over T ms at v deg / ms from angle a:
+ *  the nearest home that leaves at least SHARE_MIN of the way */
+const homeDistance = (a: number, v: number, T: number, o: number) => {
+	let D = (((RING_HOME - a) % 360) + 360) % 360;
+	while (D + o < SHARE_MIN * v * T) D += 360;
+	return D;
+};
+/** the brake's curve, the share s(u) of its distance covered at u (0..1) for a share f: the mock's Hermite (end speed
+ *  0) from 1/3 to 2/3, and past them the same family with only falling speed: (1 - u^k) / f above 2/3, (1 - u)^k / f
+ *  below 1/3 (each meets the Hermite at its end of the range) */
+const brakePos = (u: number, f: number) => {
+	if (f > 2 / 3) {
+		const k = f / (1 - f);
+		return (u - Math.pow(u, k + 1) / (k + 1)) / f;
+	}
+	if (f < 1 / 3) {
+		const k = 1 / f - 1;
+		return 1 - Math.pow(1 - u, k + 1);
+	}
+	const m = 1 / f;
+	return (u * u * u - 2 * u * u + u) * m + (-2 * u * u * u + 3 * u * u);
+};
+/** its speed (share of the distance per unit of u) */
+const brakeSpeed = (u: number, f: number) => {
+	if (f > 2 / 3) return (1 - Math.pow(u, f / (1 - f))) / f;
+	if (f < 1 / 3) return (1 / f) * Math.pow(1 - u, 1 / f - 1);
+	const m = 1 / f;
+	return (3 * u * u - 4 * u + 1) * m + (-6 * u * u + 6 * u);
+};
+
 /** THE RING'S DRIVER: the wind-up, the loop and the brake by the Web Animations API on .rw and .rr (transform only).
  *  `layer()` finds the face's wrappers now (the face is rebuilt when the key changes between its faces). */
 export class RingDriver {
@@ -165,6 +212,13 @@ export class RingDriver {
 	private up0 = 0;
 	private upEnd = 0;
 	private brakeEnd = 0;
+	/** the loop's animation and its cruise rate (THE CRUISE STEER) */
+	private loop: Animation | null = null;
+	private rate = 1;
+	private steerAt = 0;
+	private maxNudge = 0;
+	/** the brake under way: its start, length (ms), share (its curve) and distance (deg, with the overshoot) */
+	private bk: { t0: number; T: number; f: number; dist: number } | null = null;
 	constructor(
 		private layer: () => { rw: Tracked; rr: Tracked } | null,
 		private onPhase: (p: RingPhase) => void,
@@ -176,18 +230,42 @@ export class RingDriver {
 		this.onPhase(p);
 	}
 
-	/** the press (or a later spin's pull away): wind back, spin up, loop */
+	/** the press (or a later spin's pull away): wind back, spin up, loop. A spin that begins while the last one is still
+	 *  braking (back to back, no gap) does not wind back: it speeds up again from the speed it has, over the spin-up's
+	 *  time, to the loop's (and its landing on home is dropped: the new round steers its own) */
 	start(t: 0 | 1 | 2) {
 		const L = this.layer();
 		if (!L) return;
 		const M = ringMotion(t);
 		const now = performance.now();
+		const vNow = this.phase === 'brake' ? this.motion(L, now).v : 0;
 		const a = ang(L.rw) + ang(L.rr);
 		cancelOwn(L.rw);
 		cancelOwn(L.rr);
 		const Peff = (RING_P * 1000) / RING_RATE[t];
 		const v = 360 / Peff;
 		this.v = v;
+		if (vNow > 0.05 * v) {
+			// from vNow to v over the spin-up's time: a Hermite (positions from a, both end speeds given), sampled
+			const up = M.up;
+			const W = ((vNow + v) / 2) * up;
+			const kf: Keyframe[] = [];
+			for (let i = 0; i <= 16; i++) {
+				const u = i / 16;
+				const h = (u * u * u - 2 * u * u + u) * vNow * up + (-2 * u * u * u + 3 * u * u) * W + (u * u * u - u * u) * v * up;
+				kf.push({ offset: u, transform: `rotate(${(a + h).toFixed(3)}deg)` });
+			}
+			anim(L.rw, kf, { duration: up, fill: 'forwards' });
+			this.loop = anim(L.rr, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: Peff, iterations: Infinity, delay: up });
+			this.rate = 1;
+			this.steerAt = 0;
+			this.maxNudge = 0;
+			this.up0 = now;
+			this.upEnd = now + up;
+			this.bk = null;
+			this.set('spin');
+			return;
+		}
 		const back = 13 * M.os + 3;
 		// the second leg's easing ends with slope 2, so it hands over at exactly the loop's speed: W = v * up / 2 - back
 		const W = (v * M.up) / 2 - back;
@@ -200,46 +278,116 @@ export class RingDriver {
 			],
 			{ duration: M.antic + M.up, fill: 'forwards' },
 		);
-		anim(L.rr, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: Peff, iterations: Infinity, delay: M.antic + M.up });
+		this.loop = anim(L.rr, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: Peff, iterations: Infinity, delay: M.antic + M.up });
+		this.rate = 1;
+		this.steerAt = 0;
+		this.maxNudge = 0;
 		this.up0 = now + M.antic;
 		this.upEnd = now + M.antic + M.up;
+		this.bk = null;
 		this.set('spin');
 	}
 
-	/** brake from where it is to rest over T ms (Hermite: from its speed now to still), then the settle: an overshoot that
-	 *  swings back over Ts ms (0.75 of a swing, as the cars) */
+	/** where the ring is (its two driven wrappers together, 0..360) and how fast it turns now (deg / ms): the loop's speed,
+	 *  scaled through the spin-up, or the brake's own speed at this moment */
+	private motion(L: { rw: Tracked; rr: Tracked }, now: number) {
+		const a = (ang(L.rw) + ang(L.rr)) % 360;
+		let v = this.v * (this.phase === 'spin' ? this.rate : 1);
+		if (this.phase === 'brake' && this.bk) {
+			const u = (now - this.bk.t0) / this.bk.T;
+			v = u < 1 ? (brakeSpeed(Math.max(0, u), this.bk.f) * this.bk.dist) / this.bk.T : 0;
+		} else if (now < this.upEnd) v *= Math.max(0, Math.min(1, (now - this.up0) / Math.max(1, this.upEnd - this.up0)));
+		return { a, v };
+	}
+
+	/** THE CRUISE STEER (the home pose without a longer brake): while the ring loops and the board's rest is known, its
+	 *  speed is nudged (within CRUISE_CAP of the loop's, eased at CRUISE_EASE a ms, never reversing) so that when the
+	 *  standard brake begins (`lead` ms before the rest) one standard brake from that speed lands on home. Called every
+	 *  frame: a rest that moves (a slam, a longer drive) re-plans from the speed it has. Returns the nudge asked (rate -
+	 *  1, before the cap), for the probes and the notes. */
+	steer(toBrake: number, T: number, now: number): number {
+		const L = this.layer();
+		if (!L || this.phase !== 'spin' || !this.loop || now < this.upEnd) return 0;
+		const dt = this.steerAt ? Math.min(50, now - this.steerAt) : 0;
+		this.steerAt = now;
+		let want = 1;
+		if (toBrake > CRUISE_MIN_MS) {
+			const a = (ang(L.rw) + ang(L.rr)) % 360;
+			// where one standard brake would land if the ring cruised at rate r until the brake: a + v r (toBrake + T / 2)
+			const span = this.v * (toBrake + T / 2);
+			const F = a + span;
+			// the home nearest that landing, ahead or behind in phase
+			const off = ((((RING_HOME - F) % 360) + 540) % 360) - 180;
+			want = 1 + off / span;
+		}
+		const asked = want - 1;
+		want = Math.max(1 - CRUISE_CAP, Math.min(1 + CRUISE_CAP, want));
+		const step = CRUISE_EASE * dt;
+		const next = this.rate + Math.max(-step, Math.min(step, want - this.rate));
+		// (set straight on the running loop, which keeps its current time: the turn carries on from where it is at the new
+		// speed; small changes are left for the next frame so the rate is touched at most every few frames)
+		if (Math.abs(next - this.rate) >= 0.004) {
+			this.rate = next;
+			this.loop.playbackRate = next;
+		}
+		this.maxNudge = Math.max(this.maxNudge, Math.abs(this.rate - 1));
+		return asked;
+	}
+
+	/** the largest cruise nudge this round (|rate - 1|) */
+	nudge(): number {
+		return this.maxNudge;
+	}
+
+	/** brake from where it is to rest over T ms, landing on HOME, then the settle: an overshoot that swings back over Ts
+	 *  ms (0.75 of a swing, as the cars). One smooth clockwise deceleration from the ring's speed now: the curve is the
+	 *  mock's Hermite when home lies 1/3 to 2/3 of the way the ring would cover at its speed (the natural brake is 1/2),
+	 *  and the same family stretched past that (a longer hold or an earlier ease: the speed only ever falls). When home
+	 *  is too far to reach in T without speeding up (a stop press, Super Turbo, a brake asked at once), the brake runs
+	 *  longer than T at a share of 0.85 instead: the ring finishes its last part of the turn after the board is at rest,
+	 *  never faster than it was going. Called again while braking (a stop press), it re-plans from the brake's own speed. */
 	brake(T: number, Ts: number, t: 0 | 1 | 2) {
 		const L = this.layer();
-		if (!L || this.phase !== 'spin') return;
+		if (!L || (this.phase !== 'spin' && this.phase !== 'brake')) return;
 		const now = performance.now();
+		// already in its settle: it is landing home
+		if (this.phase === 'brake' && (!this.bk || now >= this.bk.t0 + this.bk.T)) return;
 		const M = ringMotion(t);
-		const a = (ang(L.rw) + ang(L.rr)) % 360;
-		let v = this.v;
-		if (now < this.upEnd) v *= Math.max(0, Math.min(1, (now - this.up0) / Math.max(1, this.upEnd - this.up0)));
+		const { a } = this.motion(L, now);
+		let { v } = this.motion(L, now);
+		// a brake asked before the ring has any speed (a stop press in the wind-up): it starts from a quarter of the loop's
+		const vLoop = (360 * RING_RATE[t]) / (RING_P * 1000);
+		const vFloor = 0.25 * vLoop;
+		if (v < vFloor) v = vFloor;
 		cancelOwn(L.rw);
 		cancelOwn(L.rr);
 		// what the idle hop holds .rw at (paused while a round plays): the brake on .rr starts from the rest of the angle
 		const base = ang(L.rw);
-		const D = (v * T) / 2;
 		const o = 6 * M.os;
-		const m0 = v * T;
-		const p1 = D + o;
-		const tot = T + Ts;
+		const dist = homeDistance(a, v, T, o) + o;
+		let f = dist / (v * T);
+		let TT = T;
+		if (f > SHARE_MAX) {
+			TT = dist / (SHARE_MAX * v);
+			f = SHARE_MAX;
+		}
+		const tot = TT + Ts;
+		const D = dist - o;
 		const fr: Keyframe[] = [];
-		const N1 = 26;
+		const N1 = 40;
 		const N2 = 12;
 		for (let i = 0; i <= N1; i++) {
 			const u = i / N1;
-			const h = (u * u * u - 2 * u * u + u) * m0 + (-2 * u * u * u + 3 * u * u) * p1;
-			fr.push({ offset: (u * T) / tot, transform: `rotate(${(a - base + h).toFixed(3)}deg)` });
+			fr.push({ offset: (u * TT) / tot, transform: `rotate(${(a - base + brakePos(u, f) * dist).toFixed(3)}deg)` });
 		}
 		for (let i = 1; i <= N2; i++) {
 			const u = i / N2;
 			const h = D + o * Math.cos(1.5 * Math.PI * u) * (1 - u);
-			fr.push({ offset: (T + u * Ts) / tot, transform: `rotate(${(a - base + h).toFixed(3)}deg)` });
+			fr.push({ offset: (TT + u * Ts) / tot, transform: `rotate(${(a - base + h).toFixed(3)}deg)` });
 		}
 		fr[fr.length - 1].offset = 1;
 		anim(L.rr, fr, { duration: tot, fill: 'forwards' });
+		this.bk = { t0: now, T: TT, f, dist };
 		this.brakeEnd = now + tot;
 		this.set('brake');
 	}
