@@ -33,7 +33,7 @@ as a NEW game, Manticore Unleashed; the folder keeps its old name.
 - Force an outcome for a session: `curl -sk "https://localhost:8444/debug/force?criteria=<criteria>&session=<sid>"`
   (or `criteria=book:<id>`). `zsh tools/manticore/warm.sh` warms every mode's book cache.
 
-## Dev hook: `window.__manticore` (DEV only)
+## Dev hook: `window.__manticore` (DEV and staging builds, never the Stake build)
 Set from several components (for example `ui/LandingScreen.svelte`, `ui/Chrome.svelte`, `ui/hud/HudSpin.svelte`).
 The hooks each probe reads are in its `// WATCHES:` header.
 
