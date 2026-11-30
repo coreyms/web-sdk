@@ -54,7 +54,7 @@ def sample_grid(G, u, v):
 
 # the frame plates' own post step (comp.py grade_banner in the mockup, the frame_v6 renders): the Stinger grade on the day
 # (D1) and night renders, none on the fire layer
-sys.path.insert(0, "/Users/corey/Desktop/Manticore Mayhem/images/board/frame_v6_shapr_2026-11-10/scripts")
+sys.path.insert(0, os.path.join(ART_SRC, "images", "board", "frame_v6_shapr_2026-11-10", "scripts"))  # stinger_grade.py
 from stinger_grade import grade as stinger_grade, GRADE
 GRADED = {"D1": True, "night": True, "fire": False}
 

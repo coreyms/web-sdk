@@ -8,13 +8,16 @@ sys.dont_write_bytecode = True
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
 # 1.0.04 (plaque rework, images/plaque_r6_storyboard): run from the game's tools/, writing straight into the game. The
-# fonts and the source notes stay in the plaque spec's work folder (images/spin_amount_final/work), untouched.
-HERE = os.path.expanduser("~/Desktop/Manticore Mayhem/images/spin_amount_final/work")
+# Cinzel source is the plaque spec's work folder's copy (images/spin_amount_final/work), now under art-src/ (tools/_paths.py).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ART_SRC, PREVIEW_OUT, need  # noqa: E402  (the app's art-src/ and preview-out/ folders)
+HERE = os.path.join(ART_SRC, "images", "spin_amount_final", "work")
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(APP, "static", "assets", "ui", "plaque-numerals"); os.makedirs(OUT, exist_ok=True)
-TMP = "/tmp/plaque_numerals_build"; os.makedirs(TMP, exist_ok=True)
-TOOLS = "/Users/corey/Projects/stake-engine/web-sdk/apps/manticore_mayhem/tools/fonts/"
+TMP = os.path.join(PREVIEW_OUT, "plaque_numerals_build"); os.makedirs(TMP, exist_ok=True)  # lossless sheets and notes, never shipped
+TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts") + os.sep
 CINZEL = os.path.join(HERE, "Cinzel-Bold.ttf")          # the game's own Cinzel-Bold.woff2 (220 glyph subset) converted with fontTools in round 1
+need("build_plaque_numerals", CINZEL)
 NOTO = TOOLS + "NotoSerif[wdth,wght].ttf"; RAKKAS = TOOLS + "Rakkas-Regular.ttf"
 SS = 4; H_FULL = 64                                       # digit ink height in the full atlas, px; drawn SS times larger
 CAP = H_FULL * SS; EM = CAP / 0.714

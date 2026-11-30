@@ -4,10 +4,11 @@
                                                                                            [--no-atlas] [--no-tiles] [--full-only | --half-only] [--half-px 192] [--verify]
                                                                                            [--style outline|outline-pop|outline-pop-rim --out-dir <dir>]
 
-Sources (read only, never written):
-  ~/Desktop/Manticore Mayhem/handoff/assets/tiles/<code>.webp          the ten approved 256 px static tiles
-  ~/Desktop/Manticore Mayhem/images/symbols/<CODE_name>/animation/drop/  drop frames, 512 px RGBA
-  ~/Desktop/Manticore Mayhem/images/symbols/<CODE_name>/animation/idle/  idle loop frames, 512 px RGBA
+Sources (read only, never written), under art-src/ (tools/_paths.py; what was lost before the move: tools/ART_SRC.md):
+  art-src/handoff/assets/tiles/<code>.webp                             the ten approved 256 px static tiles (LOST; no
+                                                                       symbol reads it now, see TILE_OVERRIDES)
+  art-src/images/symbols/<CODE_name>/animation/drop/                   drop frames, 512 px RGBA
+  art-src/images/symbols/<CODE_name>/animation/idle/                   idle loop frames, 512 px RGBA
   CLIPS (below) picks other folders per symbol and clip: H1 reads drop_r2/, idle_r2/ and win/ (revision 2, 2026-10-19)
   .../animation/win/  (only where CLIPS names one) the WIN clip: masters at canvas.json "scale" x the 512 frame (768 px
                       for 1.5), the 512 frame centred in them at the same pixel density; canvas.json gives the scale
@@ -66,7 +67,9 @@ SPRITES = os.path.join(STATIC, "sprites", "mmSymbols")
 SPRITES_IN = SPRITES  # the shipped atlas JSONs give the layout
 TILES_OUT = os.path.join(STATIC, "tiles")
 RS = os.path.join(HERE, "render_symbols")
-WORK = os.path.expanduser("~/Desktop/Manticore Mayhem")
+sys.path.insert(0, HERE)
+from _paths import ART_SRC, DESK_ARCHIVE, need  # noqa: E402  (the app's art-src/ folder)
+WORK = ART_SRC
 HANDOFF_TILES = os.path.join(WORK, "handoff", "assets", "tiles")
 SYMBOLS_DIR = os.path.join(WORK, "images", "symbols")
 
@@ -151,7 +154,10 @@ FS_DELIVERY = os.path.join(SYMBOLS_DIR, "S_war-standard", "drafts", "fs-2026-10-
 GOLDEN_W = os.path.join(SYMBOLS_DIR, "W_lion-sun-medallion", "golden_w_r3")
 SOURCE_OVERRIDES = {"S": os.path.join(FS_DELIVERY, "masters"), "W": GOLDEN_W,
                     **{c: os.path.join(SYMBOLS_DIR, d, "graded_r1") for c, d in RECOLOUR_R1.items()}}
+# L1 (2026-11-30, the move into art-src/): its handoff tile is lost; the working folder's L1_iron-shackle/final/l1.webp is the
+# same picture (build_tiles() makes the shipped static/assets/tiles/l1.webp from it byte for byte), so it is read instead
 TILE_OVERRIDES = {"S": os.path.join(FS_DELIVERY, "tile", "s.webp"), "W": os.path.join(GOLDEN_W, "tile", "w.webp"),
+                  "L1": os.path.join(SYMBOLS_DIR, "L1_iron-shackle", "final", "l1.webp"),
                   **{c: os.path.join(SYMBOLS_DIR, d, "graded_r1", "tile", c.lower() + ".webp") for c, d in RECOLOUR_R1.items()}}
 FRAME_RE = re.compile(r"^(?:[A-Za-z0-9]+_(?:drop|idle|win)(?:_r\d+)?_)?\d{3,4}\.png$")
 
@@ -809,7 +815,9 @@ def contact(rows):
     tile_px = round(110 * 0.94) * zoom
     off = (cell - tile_px) // 2
     # the old cell-well backdrop left the game on 2026-10-28 (asset grade #4): this contact sheet reads the archived copy
-    bd = ImageOps.fit(Image.open(os.path.expanduser('~/Desktop/_archive/manticore-placeholder-backgrounds-2026-10-28/board-backdrop.webp')).convert("RGB"),
+    # (~/Desktop/_archive, now art-src/_desktop_archive: not moved in, so --verify stops here; tools/ART_SRC.md)
+    need('pack_symbol_sheets --verify', os.path.join(DESK_ARCHIVE, 'manticore-placeholder-backgrounds-2026-10-28', 'board-backdrop.webp'))
+    bd = ImageOps.fit(Image.open(os.path.join(DESK_ARCHIVE, 'manticore-placeholder-backgrounds-2026-10-28', 'board-backdrop.webp')).convert("RGB"),
                       (880 * zoom // 1, 880 * zoom // 1), method=Image.LANCZOS)
     well = bd.crop((0, 0, cell, cell))
     cols = ["tile", "d0", "d12", "d24", "d47", "idle0"]
@@ -848,6 +856,13 @@ def main():
         SPRITES = os.path.abspath(arg("--out-dir") or os.path.join(STATIC, "sprites", "mmSymbols-trial", STYLE_NAME))
         assert os.path.realpath(SPRITES) != os.path.realpath(SPRITES_IN), "a style build never writes the shipped set"
         print(f"style {STYLE_NAME} -> {SPRITES}")
+    # every input first, so a lost one stops the run before anything is written (tools/ART_SRC.md)
+    need("pack_symbol_sheets", SYMBOLS_DIR)
+    if "--no-sheets" not in sys.argv:
+        need("pack_symbol_sheets", *(clip_dir(c, f) for c in CODES if not only or c in only
+                                     for f in CLIPS.get(c, DEFAULT_CLIPS).values() if f))
+    if ("--no-tiles" not in sys.argv and not TRIAL and FULL_TIER) or "--no-atlas" not in sys.argv:
+        need("pack_symbol_sheets", *(tile_path(c) for c in CODES))
     os.makedirs(SPRITES, exist_ok=True)
     if "--no-tiles" not in sys.argv and not TRIAL and FULL_TIER:
         build_tiles()

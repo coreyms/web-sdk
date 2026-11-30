@@ -12,6 +12,9 @@ as a NEW game, Manticore Unleashed; the folder keeps its old name.
   branches end in `m`, for example `wip/ringbackm`, `wip/keym`). The main session merges into `angry-mantis`.
 - Probes live in the parent repo (`tools/manticore/`), so a probe change is a paired parent commit by full path.
 - Math and the event contract: `math-sdk/games/manticore_mayhem/` (`EVENT_SCHEMA.md` is the contract).
+- Source art the `tools/` build scripts read: the app's git-ignored `art-src/` (roots in `tools/_paths.py`), moved in
+  from `~/Desktop/Manticore Mayhem` on 2026-11-30. No build reads the Desktop. Many inputs were lost before the move,
+  so most art builds cannot run again; `tools/ART_SRC.md` lists each script's inputs and status. The look is final.
 - Changes for the submission are logged in `docs/reviews/manticore-changes-1.0.05.md` (parent repo).
 - No spec file is in the repo. The README's old spec path (`~/Projects/manticore/docs/manticore-spec.md`) no longer
   exists and its milestone 1 description is out of date; trust the code, this file and `HOUSE_RULES.md`.

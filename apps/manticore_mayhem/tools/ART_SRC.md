@@ -1,0 +1,38 @@
+# Manticore art builds: what each reads from art-src/
+
+On 2026-11-30 every file a build script reads was moved from Corey's Desktop working folder `~/Desktop/Manticore Mayhem`
+into the app's git-ignored `art-src/` folder, at the same relative path (Corey: "I only want build dependancies moved to
+the project folder, like we did for Runover Reindeer so the game can be built without the desktop folder", then "Please
+move the items, don't copy them"). Only files a script reads were moved: 1474 files, 787 MiB. The look is final
+(Corey: "The look is permenant"), so this is a record of how the shipped files were made, not a working pipeline.
+
+Roots are in `tools/_paths.py`: `ART_SRC` (override with `MM_ART_SRC`), `DESK_ARCHIVE` (`art-src/_desktop_archive`,
+for what came from `~/Desktop/_archive`) and `PREVIEW_OUT` (the git-ignored `preview-out/`, for check images no build
+reads). Each script's own `--src`, `--out` and similar options still work; only the defaults moved.
+
+Many inputs were deleted from the Desktop folder before this move and no copy exists. A script that needs one stops
+with one line naming it. Status: RUNS = inputs complete, run with an empty HOME, output byte-identical to what ships.
+CANNOT RUN = a named input is lost. NOT PROVEN = not run, for the reason given.
+
+| Script | Builds | Inputs under art-src/ | Status |
+| --- | --- | --- | --- |
+| `build_plaque_numerals.py` | `static/assets/ui/plaque-numerals/*`, `src/game/plaqueNumeralGlyphs.ts` | `images/spin_amount_final/work/Cinzel-Bold.ttf` (plus `tools/fonts/`). Working files go to `preview-out/plaque_numerals_build/` | RUNS |
+| `build_sky_flyers.py --ship bats` | `static/assets/backgrounds/scene/bats.json`, `bats.webp` | none (drawn in code). Writes `images/sky_flyers_r2/` (frames, atlas, sheets), which `build_scene_assets.py` reads | RUNS. Note: `--ship` also rewrites the birds' `framesPerRow` in `sceneSpec.ts` to 16 although the shipped birds are the 8-frame crows; that one line must be put back by hand after a run |
+| `build_scene_assets.py --sunset` | `backdrop-sunset[-phone].webp`, `portrait-backdrop-sunset[-phone].webp` as they were before the dusk (`build_sunset_dusk.py` then re-grades them) | `images/backgrounds/sunset_sky_2026-10-23/backdrop_sunset_2560_digital-art-4x.png`, `.../portrait/backdrop_sunset_1440x2560.png` | RUNS (output equal to git `d58d41d7^`) |
+| `build_scene_assets.py --sunset-fore` | `fore-sunset[-phone].webp` as before the dusk | none (the shipped `fore-day*.webp`) | RUNS (output equal to git `d58d41d7^`) |
+| `build_scene_assets.py` SRC, `--portrait`, `--sky`, `--portrait-sky` | the scene backdrops, foregrounds, fire passes, chain atlas, ridge cut-outs, sky atlas, `src/game/sceneSpec.ts` | `images/backgrounds/base/drafts/` (scene renders, `backdrop_upscale/`), `images/sky_flyers_r2/atlas/` | CANNOT RUN: `images/backgrounds/base/drafts/` is lost. Check images go to `preview-out/sky_matte/` |
+| `build_sunset_dusk.py` | `backdrop-sunset*`, `ridge-sunset*`, `fore-sunset*` and their `portrait-` twins (12 files) | `_desktop_archive/manticore_sunset_old_2026-11-17/` (the four sunset paintings as shipped before the dusk, taken from git `d58d41d7^` because the Desktop archive is gone; the `--sunset` run above makes the same bytes) | RUNS |
+| `pack_symbol_sheets.py --only L1,L3,L4,M1,M2,M3,H1,W --no-tiles --no-atlas` | `static/assets/sprites/mmSymbols/<code>-drop/-idle/-win[-half].json|webp` for those eight | `images/symbols/<CODE_name>/graded_r1/`, `W_lion-sun-medallion/golden_w_r3/`, `L1_iron-shackle/animation/` (frames, `canvas.json`) | RUNS, then `node scripts/stamp-assets.mjs` (it rewrites the sheets' json, so `1.0` reads `1` as shipped) |
+| `pack_symbol_sheets.py --only L2` | the L2 sheets | `images/symbols/L2_bull-skull/graded_r1/` | CANNOT RUN: the shipped L2 sheets (horn rings pinned, 2026-10-29) were packed from `L2_bull-skull/drafts/horn-pin-2026-10-28/masters/`, which the packer's code never named and which is lost. The default run makes the skull from before the pin (the six webps differ, 1 to 9 % in bytes) |
+| `pack_symbol_sheets.py` (S, the atlas `mmSymbols[-half]`, the paytable `tiles/*.webp`) | the S sheets, the static symbol atlas, the 128 px paytable tiles | as above, plus `images/symbols/S_war-standard/drafts/fs-2026-10-28/delivery_s9b/` | CANNOT RUN: the FS War Standard delivery (`delivery_s9b/masters/` and `tile/s.webp`) is lost. L1's lost handoff tile is replaced by `L1_iron-shackle/final/l1.webp` (it makes the shipped `tiles/l1.webp` byte for byte). `--verify` also needs `_desktop_archive/manticore-placeholder-backgrounds-2026-10-28/board-backdrop.webp`, not moved (outside the working folder) |
+| `grade_war_standard.py` | nothing that ships now (the packer reads the FS War Standard since 2026-10-29); writes `preview-out/S_war-standard/graded_r1/` | `images/symbols/S_war-standard/animation/drop/`, `idle/` | CANNOT RUN: `handoff/assets/tiles/s.webp` is lost |
+| `grade_war_standard.py --armoury` | `images/feature_menu_heroes_r1/standard/graded_r1/` (read by the Armoury build) | `images/feature_menu_heroes_r1/standard/` | CANNOT RUN: the hero frames are lost (only `_work` logs were left) |
+| `build_armoury_assets.py` | `static/assets/ui/armoury/*` | `images/feature_menu_r1/src/assets/plaque.webp`, `crest-day.png` | CANNOT RUN: `images/feature_menu_heroes_r1/<hero>/` and `images/intro_cards_r3/card_frame.webp` are lost |
+| `build_stinger_assets.py` | `static/assets/ui/stinger/*` | `images/ui/model/layered/`, `layered_4x/`, the six `stinger_*_fx.json` and `stinger_v5_eye_anchors.json`, and the v9d drop the shipped plaque came from: `images/ui/model/stinger_v9d_drop_rest/` (use `--drop`) | CANNOT RUN: `images/ui/drafts/` is lost: `stinger_final_fx_review/` (flare and ember sprites) and `text_assets/` (`tools/build_plaque_text.py --out` makes text assets again; not tried) |
+| `build_board_layers.py` with `board_relight.py` | `static/assets/ui/board-frame-*`, `board-chain-tile-*`, `board-gears-*`, `src/game/boardArtSpec.ts` | `images/board/drafts/`, `images/board/frame_v6_shapr_2026-11-10/work/step4/export/`, `images/board/export_v5n_nofinials/` | CANNOT RUN: all three folders are lost. `--bg` would read `images/submission/final/tile-bg.jpg`, which was left on the Desktop (the game has no use for it since 2026-10-28) |
+| `build_flame_assets.py` | `static/assets/backgrounds/scene/flame-*`, `src/game/flameSpec.ts` | the flame drop on `/Volumes/manticore/rig-review/...` (not part of the move) and `images/backgrounds/base/drafts/scene_blockout/lookdev/` | CANNOT RUN: the lookdev scene folders are lost |
+| `war_banner/` (`cfg_game.py`, `compose.py`, `render_rest.py`, `render_all.py`, `bake_motion.py`, `tex_game.py`) | `static/assets/ui/banner/*` | `images/war_banner_2026-11-13/` (the mockup's scripts, sim and bake folders), `images/board/frame_v6_shapr_2026-11-10/scripts/stinger_grade.py` | CANNOT RUN: `images/war_banner_2026-11-13/` is lost. It also needs Blender and `/Users/corey/Tools/cad_frame/venv` |
+| `render_symbols/make_tiles.py` | nothing that ships (256 px tiles and 1024 renders into `render_symbols/out/`) | the ten `.glb` files named in `render_symbols/models.json` (paths relative to art-src) | NOT PROVEN: Blender-driven, not run. Its review sheets need the same `board-backdrop.webp` as `--verify` above |
+| `build_creature_assets.py` | `static/assets/sprites/creature/*` | none: it reads the creature drops on `/Volumes/manticore/rig-review/...` | not part of the move |
+
+Scripts not listed read only the repo (`static/`, `src/`, `tools/fonts/`) and never read the Desktop folder.

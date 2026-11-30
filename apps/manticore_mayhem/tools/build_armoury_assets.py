@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-"""THE ARMOURY's pictures (the feature menu; spec ~/Desktop/Manticore Mayhem/feedback/armoury_build_r1/SPEC.md section 3).
+"""THE ARMOURY's pictures (the feature menu; spec ~/Desktop/Manticore Mayhem/feedback/armoury_build_r1/SPEC.md section 3,
+lost with feedback/ before the move into art-src/).
 
   /Users/corey/Projects/stake-engine/math-sdk/env/bin/python tools/build_armoury_assets.py            the small pictures, heroes.json {}
   ... tools/build_armoury_assets.py --grids standard,dagger   also pack those heroes' angle grids (spec commit 11)
@@ -10,9 +11,11 @@
                                                               (its cell); every other file is left as it is on disk
   node scripts/stamp-assets.mjs                                (afterwards, from the app folder)
 
-SOURCES (read only, never written; they stay in the Desktop working folder, spec 3.4):
-  ~/Desktop/Manticore Mayhem/images/feature_menu_heroes_r1/<folder>/   manifest.json + frames (+ flat.png), per hero
-  ~/Desktop/Manticore Mayhem/images/feature_menu_r1/src/assets/        plaque.webp, crest-day.png
+SOURCES (read only, never written; under art-src/, tools/_paths.py; spec 3.4 kept them in the Desktop working folder):
+  art-src/images/feature_menu_heroes_r1/<folder>/   manifest.json + frames (+ flat.png), per hero (LOST before the move)
+  art-src/images/feature_menu_r1/src/assets/        plaque.webp, crest-day.png
+  art-src/images/intro_cards_r3/card_frame.webp     the desktop confirm card's frame (LOST before the move)
+  (tools/ART_SRC.md)
 SOURCE_OVERRIDES: a hero whose frames are read from another folder (same manifest.json and file names), e.g. the War
 Standard's graded copy (tools/grade_war_standard.py --armoury; Corey 2026-10-17 14:07).
 Which folder each hero comes from: HERO_FOR below (the prototype's choice, feature_menu_r2/build.py HERO_FOR: the
@@ -44,7 +47,9 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(HERE)
 OUT = os.path.join(APP, 'static', 'assets', 'ui', 'armoury')
-DESK = os.path.expanduser('~/Desktop/Manticore Mayhem/images')
+sys.path.insert(0, HERE)
+from _paths import ART_SRC, need  # noqa: E402  (the app's art-src/ folder)
+DESK = os.path.join(ART_SRC, 'images')
 HEROES = os.path.join(DESK, 'feature_menu_heroes_r1')
 R1 = os.path.join(DESK, 'feature_menu_r1', 'src', 'assets')
 
@@ -260,6 +265,8 @@ def main():
     ap.add_argument('--measure', default='', help='pack every grid into this folder (not static/) and print the sizes')
     ap.add_argument('--only', default='', help='rebuild one art key\'s files (and thumbs.webp) only')
     a = ap.parse_args()
+    need('build_armoury_assets', os.path.join(R1, 'plaque.webp'), os.path.join(R1, 'crest-day.png'), CARD_LG,
+         *(os.path.join(hero_dir(art), 'manifest.json') for art in THUMB_ORDER))
 
     if a.only:
         return build_only(a.only)

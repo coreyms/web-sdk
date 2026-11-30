@@ -11,7 +11,8 @@ only the portrait scene's ridge cut-outs from DIR's backdrops (the portrait back
 written again). The side a run does not rebuild keeps its files and its block of sceneSpec.ts.
 
 SRC (read only, never written) is one of the scene agent's deliverable folders, for example
-~/Desktop/Manticore Mayhem/images/backgrounds/base/drafts/scene_blockout/lookdev/knocker :
+art-src/images/backgrounds/base/drafts/scene_blockout/lookdev/knocker (tools/_paths.py; LOST before the move, see
+tools/ART_SRC.md) :
   day_base_2560.png, night_base_2560.png   the foreground with alpha, no brazier light, no moving chains
   fire_pass_2560.png (or fire_pass_1280)   the brazier light alone, with alpha, to be ADDED over the base
   sprites/*_<piece>_<side>_<set>*.png      piece ring / hang / swag, side L / R, set day / night: 12 files (or wherever
@@ -53,7 +54,7 @@ the frame's own size (1440 x 2560), phone = 900 wide:
 --sunset [DIR] (2026-10-23; Corey: "That one works perfectly, Bonus only. Base keeps the original."): THE SUNSET BACKDROP,
 the regular Bonus's painting, in both scenes. Only the backdrop: the ridge cut-outs, the foregrounds, the fire passes
 and the creature keep their DAY files (Corey's call: no relight), so nothing else is written and sceneSpec.ts is left
-as it is. DIR (default ~/Desktop/Manticore Mayhem/images/backgrounds/sunset_sky_2026-10-23, read only) holds the two
+as it is. DIR (default art-src/images/backgrounds/sunset_sky_2026-10-23, read only) holds the two
 sources its scripts/make_sunset_sources.py made the way the day ones were made (Upscayl digital-art-4x, the portrait
 frame by the portrait_r2 / r3 recipe with the extended sky): backdrop_sunset_2560_digital-art-4x.png and
 portrait/backdrop_sunset_1440x2560.png. Same sizes, quality (Q_BACKDROP) and banding check as the day backdrops:
@@ -92,7 +93,7 @@ THE AMBIENT SKY (game/sky.ts, constants SKY; landscape scene only), built by eve
                                                                       (bat_<row>_<frame>.png); lossless, one file for
                                                                       both tiers like the birds; rides the NIGHT set
   src/game/sceneSpec.ts SCENE_SPEC.sky                                the ridge band, the cells' sizes in frame px
-  --sky-check DIR (default .../drafts/sky_matte)                      for inspection, never shipped: ridge_matte.png
+  --sky-check DIR (default preview-out/sky_matte)                     for inspection, never shipped: ridge_matte.png
                                                                       (the band's alpha), ridge_magenta_<set>.png (the
                                                                       SHIPPED backdrop, flat magenta, the SHIPPED
                                                                       cut-out over it: any magenta on the land is a
@@ -124,8 +125,11 @@ from PIL import Image
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(APP, 'static', 'assets', 'backgrounds', 'scene')
 SPEC = os.path.join(APP, 'src', 'game', 'sceneSpec.ts')
-DRAFTS = os.path.expanduser('~/Desktop/Manticore Mayhem/images/backgrounds/base/drafts')
-SUNSET_SRC = os.path.expanduser('~/Desktop/Manticore Mayhem/images/backgrounds/sunset_sky_2026-10-23')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ART_SRC, PREVIEW_OUT  # noqa: E402  (the app's art-src/ and preview-out/ folders)
+
+DRAFTS = os.path.join(ART_SRC, 'images', 'backgrounds', 'base', 'drafts')  # lost before the move (tools/ART_SRC.md)
+SUNSET_SRC = os.path.join(ART_SRC, 'images', 'backgrounds', 'sunset_sky_2026-10-23')
 
 # the tiers: the texture width of the base (the frame's own width on the full tier). The fire pass ships at FIRE_SHARE
 # of the base's size in both (the scene agent's half size test: mean difference 1.2 of 255 at the EPIC level).
@@ -206,7 +210,7 @@ AURORA_BLEED = 1
 # the Angry Mantis atlas again (8 frames a row), the bats stay the r2 sheet (16 a row); each kind has its own rows
 # and frames per row in SCENE_SPEC.sky (game/sky.ts reads them per kind)
 BIRDS_SRC = os.path.join(os.path.dirname(APP), 'angry_mantis', 'static', 'assets', 'ui', 'ambient')
-BATS_SRC = os.path.expanduser('~/Desktop/Manticore Mayhem/images/sky_flyers_r2/atlas')
+BATS_SRC = os.path.join(ART_SRC, 'images', 'sky_flyers_r2', 'atlas')  # tools/build_sky_flyers.py writes it (its default --out)
 
 PIECES = ('ring', 'hang', 'swag')
 SIDES = ('L', 'R')
@@ -1095,7 +1099,7 @@ def main():
     ap.add_argument('--fallback', default=None, help='take a base or the fire pass from here when SRC has none')
     ap.add_argument('--sky', action='store_true', help='rebuild only the landscape scene\'s ambient sky set (ridge cut-outs, wisp and fog atlas, birds, bats)')
     ap.add_argument('--portrait-sky', default=None, help='rebuild only the portrait scene\'s ridge cut-outs from this portrait folder\'s backdrops')
-    ap.add_argument('--sky-check', default=os.path.join(DRAFTS, 'sky_matte'), help='where the matte and its magenta check images go')
+    ap.add_argument('--sky-check', default=os.path.join(PREVIEW_OUT, 'sky_matte'), help='where the matte and its magenta check images go')
     ap.add_argument('--birds', default=BIRDS_SRC, help='the folder with birds.json and birds.webp (tools/build_sky_flyers.py --out, atlas/)')
     ap.add_argument('--bats', default=BATS_SRC, help='the folder with bats.json and bats.webp (the same tool; the birds\' rows in number and length)')
     ap.add_argument('--sunset', nargs='?', const=SUNSET_SRC, default=None, help='build the Bonus\'s sunset backdrop in both scenes from this folder (default: the sunset_sky_2026-10-23 folder)')
@@ -1113,6 +1117,13 @@ def main():
         die('--phone-src and --keep-backdrops go with the landscape folder SRC')
     if not args.src and not args.portrait and not args.sky and not args.portrait_sky and not args.sunset and not args.sunset_fore:
         die('nothing to build: give the landscape folder, --portrait DIR, --sky, --portrait-sky DIR, --sunset, --sunset-fore, or more than one')
+    for what, folder in (('SRC', args.src), ('--phone-src', args.phone_src), ('--portrait', args.portrait), ('--portrait-sky', args.portrait_sky), ('--fallback', args.fallback)):
+        if folder and not os.path.isdir(os.path.expanduser(folder)):
+            die(f'{what}: missing input folder {folder} (see tools/ART_SRC.md)')
+    if (args.sky or (args.src and not args.keep_backdrops)) and not os.path.isdir(os.path.expanduser(args.backdrops)):
+        die(f'--backdrops: missing input folder {args.backdrops} (see tools/ART_SRC.md)')
+    if (args.sky or (args.src and not args.keep_backdrops)) and not os.path.isdir(os.path.expanduser(args.bats)):
+        die(f'--bats: missing input folder {args.bats} (run tools/build_sky_flyers.py first; see tools/ART_SRC.md)')
     os.makedirs(OUT, exist_ok=True)
     if args.sunset:
         build_sunset(args.sunset)

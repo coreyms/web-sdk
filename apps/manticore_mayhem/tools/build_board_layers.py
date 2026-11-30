@@ -8,15 +8,15 @@ game no longer has a placeholder background, and anything under static/assets sh
 
 --out <dir> writes the webps and boardArtSpec.ts under <dir> instead of the app (a dry run: nothing in the app changes).
 
-Sources (read only, never written), TAG = board_v5l (TILT_DEG 4; its render set is in drafts/bracket_r7/full, TAG_DIR)
+Sources (read only, never written; under art-src/, tools/_paths.py, and LOST before the move: tools/ART_SRC.md), TAG = board_v5l (TILT_DEG 4; its render set is in drafts/bracket_r7/full, TAG_DIR)
 or board_v4d (TILT_DEG 0); board_v5j (drafts/gears_r5/full), board_v4l and older through --tag:
-  ~/Desktop/Manticore Mayhem/images/board/drafts/<TAG>_frame.png    2048 x 1935 RGBA (v4h; 1863 up to v4g): frame + 9x9
+  art-src/images/board/drafts/<TAG>_frame.png                         2048 x 1935 RGBA (v4h; 1863 up to v4g): frame + 9x9
                                                                     lattice + top links
-  ~/Desktop/Manticore Mayhem/images/board/drafts/<TAG>_neutral_frame.png   the same with the NEUTRAL steel grid (v4f)
-  ~/Desktop/Manticore Mayhem/images/board/drafts/<TAG>_chains.png   same canvas: the 16 run links per side only
-  ~/Desktop/Manticore Mayhem/images/board/drafts/<TAG>_camera.json  camera; v4e also carries the projected
+  art-src/images/board/drafts/<TAG>_neutral_frame.png                       the same with the NEUTRAL steel grid (v4f)
+  art-src/images/board/drafts/<TAG>_chains.png                       same canvas: the 16 run links per side only
+  art-src/images/board/drafts/<TAG>_camera.json                     camera; v4e also carries the projected
                                                                     lattice crossings and chain anchors
-  ~/Desktop/Manticore Mayhem/images/submission/final/tile-bg.jpg    1672 x 941 citadel courtyard (temporary bg)
+  art-src/images/submission/final/tile-bg.jpg                         1672 x 941 citadel courtyard (temporary bg)
 
 Outputs (static/assets):
   ui/board-frame-<layout>.webp        the frame cropped to its alpha bbox plus MARGIN, scaled per layout, with the
@@ -62,7 +62,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(HERE)
 ASSETS = os.path.join(APP, 'static', 'assets')
 SPEC_TS = os.path.join(APP, 'src', 'game', 'boardArtSpec.ts')
-DESK = os.path.expanduser('~/Desktop/Manticore Mayhem/images')
+_sys_path_tools = os.path.dirname(os.path.abspath(__file__))
+import sys as _sys0
+_sys0.path.insert(0, _sys_path_tools)
+from _paths import ART_SRC, need  # noqa: E402  (the app's art-src/ folder)
+
+DESK = os.path.join(ART_SRC, 'images')
 # THE TILT (Corey 2026-10-06: "a slight downward perspective angle, just a few degrees"). 0 = the flat
 # orthographic v4d set; 4 = v4e, rendered by model/scripts/render_layers_tilt.py (camera 4 degrees above,
 # 7 units out, lens 124.9 mm). The registration is measured at the lattice's MID-HEIGHT width.
@@ -101,7 +106,7 @@ if '--tag' in _sys.argv:
     TAG = _sys.argv[_sys.argv.index('--tag') + 1]
 _D = os.path.join(DESK, 'board/drafts')
 # a tag whose render set is not loose in drafts/ (the v5 rounds each keep theirs in <round>/full)
-TAG_DIR = {'board_v5j': 'gears_r5/full', 'board_v5l': 'bracket_r7/full', 'board_v6': '/Users/corey/Desktop/Manticore Mayhem/images/board/frame_v6_shapr_2026-11-10/work/step4/export/locked'}
+TAG_DIR = {'board_v5j': 'gears_r5/full', 'board_v5l': 'bracket_r7/full', 'board_v6': os.path.join(DESK, 'board/frame_v6_shapr_2026-11-10/work/step4/export/locked')}
 _T = os.path.join(_D, TAG_DIR.get(TAG, ''))
 _pick = lambda *names: next((os.path.join(_T, n) for n in names if os.path.exists(os.path.join(_T, n))), os.path.join(_T, names[-1]))
 # the grid steel (Corey 2026-10-06 21:33: B read teal over black): 'neutral' = textures_v4f/neutral, 'blue' = B.
@@ -245,6 +250,7 @@ HOUSING_JSON = os.path.join(_T, f'{TAG}_housing.json')
 HOUSING_REF = 'board_v4l'
 if HOUSED and not os.path.exists(HOUSING_JSON):
     HOUSING_JSON = os.path.join(_D, f'{HOUSING_REF}_housing.json')
+need('build_board_layers', SRC_CAMERA, SRC_FRAME, SRC_CHAINS, *([HOUSING_JSON] if HOUSED else []))
 CHAIN_CLIP = tuple(json.load(open(HOUSING_JSON))['chain_clip']) if HOUSED else (304.0, 1352.0)
 CHAIN_PHASE_SEARCH = (700, 830)  # the tile is cut from the middle of the run (perspective is mildest there)
 CHAIN_HALF_W = 53.5  # render px either side of the centreline (the old crop was 107 wide)

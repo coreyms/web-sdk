@@ -11,12 +11,17 @@ Run with the cad_frame venv python (numpy, scipy, PIL): /Users/corey/Tools/cad_f
 """
 import os, sys
 
-MOCK = "/Users/corey/Desktop/Manticore Mayhem/images/war_banner_2026-11-13"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from _paths import APP, ART_SRC, need  # noqa: E402  (tools/_paths.py: the app's art-src/ folder)
+
+# the approved mockup's folder (Desktop images/war_banner_2026-11-13, now art-src/; LOST before the move: tools/ART_SRC.md)
+MOCK = os.path.join(ART_SRC, "images", "war_banner_2026-11-13")
+need("war_banner", os.path.join(MOCK, "_work", "scripts", "cfg2.py"))
 sys.path.insert(0, os.path.join(MOCK, "_work", "scripts"))
 from cfg2 import *  # noqa: F401,F403  (W, L, V_REST, outline, tips, TIERS, RULES, fonts, FORBIDDEN ...)
 import cfg2 as _cfg2
 
-GAME = "/Users/corey/Projects/stake-engine/web-sdk/apps/manticore_mayhem"
+GAME = APP  # this tree's app folder (was the main web-sdk tree's, by absolute path)
 STATIC = os.path.join(GAME, "static", "assets", "ui", "banner")
 BAKE = os.path.join(MOCK, "game_build", "_bake")
 SIM = os.path.join(MOCK, "_work", "sim", "a9.npz")

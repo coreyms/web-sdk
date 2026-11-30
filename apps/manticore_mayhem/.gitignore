@@ -1,3 +1,10 @@
 
 # DEV-only symbol style trials (?symbols=), 63 MB, never shipped
 static/assets/sprites/mmSymbols-trial/
+
+# Source art the build scripts read (moved in from the Desktop working folder "Manticore Mayhem" 2026-11-30, only the
+# files a script reads; tools/_paths.py, tools/ART_SRC.md). Outside git; a second copy must exist elsewhere.
+/art-src/
+
+# check images and working files the tools write that no build reads (tools/_paths.py PREVIEW_OUT)
+/preview-out/

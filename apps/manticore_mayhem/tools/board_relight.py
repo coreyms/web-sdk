@@ -1,7 +1,7 @@
 """THE BOARD FRAME RELIGHT AND THE TURNING GEARS (approved Corey 2026-10-11), called by tools/build_board_layers.py.
 
 Sources (read only, never written), all 2048 x 1935 like the board render; v5n = no corner finials (see THE SOURCES below),
-in ~/Desktop/Manticore Mayhem/images/board/export_v5n_nofinials/ unless named:
+in art-src/images/board/export_v5n_nofinials/ (tools/_paths.py) unless named:
   sources/board_v5n_{D1,night}_plate.png              the frame layer WITHOUT the six turning parts (their rest shadow is in
                                                       it), the crest on the feet; the D1 plate is the day frame the main tool
                                                       exports as ui/board-frame-<layout>.webp
@@ -50,11 +50,15 @@ from scipy import ndimage
 # scripts/, in run order: render_v5n.py, relight_v5n.py, gears_v5n.py, sources_v5n.py; checks in work/*.json). Outside the finials' change mask every rest pixel is relight_r1's and the feet carry v5m's crest, so
 # a plain re-run of build_board_layers.py now writes the shipped files. Before 2026-10-16 PLATE pointed at gears_sync_r1's v5l
 # plates and the shipped frame files were v5m composites made outside this tool (export_v5m_emblem/NOTES.md).
-DRAFTS = os.path.expanduser('~/Desktop/Manticore Mayhem/images/board/drafts')
-V5N = os.path.expanduser('~/Desktop/Manticore Mayhem/images/board/export_v5n_nofinials')
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ART_SRC, need  # noqa: E402  (the app's art-src/ folder; every source below was LOST before the move, tools/ART_SRC.md)
+
+DRAFTS = os.path.join(ART_SRC, 'images', 'board', 'drafts')
+V5N = os.path.join(ART_SRC, 'images', 'board', 'export_v5n_nofinials')
 # board_v6 (frame_v6_shapr_2026-11-10 STEP 3): every source below is the v6 export (same layout, board_v6_* names); the v5n
 # paths above are kept for the record. STEP 4 (2026-11-11): the approved look and box move, work/step4/export
-V6 = '/Users/corey/Desktop/Manticore Mayhem/images/board/frame_v6_shapr_2026-11-10/work/step4/export'
+V6 = os.path.join(ART_SRC, 'images', 'board', 'frame_v6_shapr_2026-11-10', 'work', 'step4', 'export')
 GEARS = os.path.join(V6, 'gears')                     # gears_sync_r1's layout: sheets/full2048, work/layers_report.json, work/comp
 GEAR_RENDERS = os.path.join(V6, 'renders')            # <rig>/<group>_<pose>.png: each group alone, for the trim
 RELIGHT = os.path.join(DRAFTS, 'relight_r1', 'full')   # the chains and the contact shadow (the finials touch neither)
@@ -373,6 +377,7 @@ def write_atlas(out_dir, name, cells, quality):
 
 def build(ui_dir, frame_spec, log=print):
     """frame_spec: boardArtSpec's `frame` block ({layout: {crop, size, tex}}). Writes the files, returns the spec block."""
+    need('board_relight', os.path.join(GEARS, 'work', 'layers_report.json'), *PLATE.values(), *REST.values(), SHADOW)
     os.makedirs(ui_dir, exist_ok=True)
     report = json.load(open(os.path.join(GEARS, 'work', 'layers_report.json')))
     weights = trim_weights()

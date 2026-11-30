@@ -23,8 +23,12 @@ plates over the real atlas and paytable tiles). The packer imports its `mult_ove
 
 ## Sources (read only)
 
-- `~/Desktop/Manticore Mayhem/handoff/assets/tiles/<code>.webp`: the ten approved static tiles, 256 px, lossless.
-- `~/Desktop/Manticore Mayhem/images/symbols/<CODE_name>/animation/drop/` and `idle/`: 512 px RGBA frames, 30 fps.
+Every source is under the app's git-ignored `art-src/` (`tools/_paths.py`, Desktop layout kept; moved in from
+`~/Desktop/Manticore Mayhem` on 2026-11-30). What each script reads and what was lost: `tools/ART_SRC.md`.
+
+- `art-src/handoff/assets/tiles/<code>.webp`: the ten approved static tiles, 256 px, lossless. Lost before the move;
+  no symbol reads it now (`TILE_OVERRIDES`: the graded and golden tiles, L1 from `L1_iron-shackle/final/l1.webp`).
+- `art-src/images/symbols/<CODE_name>/animation/drop/` and `idle/`: 512 px RGBA frames, 30 fps.
   File names differ per folder (`0000.png`, `H1_drop_000.png`, ...); they are sorted, and Finder duplicates such as
   `0001 2.png` are skipped. The `256/` copies are not used: every tier is one LANCZOS resample from 512.
 - L4 uses `drop/` (the baked stamp squash), not `drop_nosquash/`. M1 `drop/` is `drop_lively`.
@@ -35,7 +39,8 @@ plates over the real atlas and paytable tiles). The packer imports its `mult_ove
 
 The War Standard's red cloth read flat and saturated next to the lit set, so its renders are colour graded (no
 re-render): `tools/grade_war_standard.py` reads the S masters (drop, idle, the handoff tile) and writes graded copies to
-`~/Desktop/Manticore Mayhem/images/symbols/S_war-standard/graded_r1/` (`drop/`, `idle/`, `tile/s.webp`, `grade.json`).
+`images/symbols/S_war-standard/graded_r1/` (`drop/`, `idle/`, `tile/s.webp`, `grade.json`; since 2026-11-30 the tool's
+default is `preview-out/S_war-standard/graded_r1/`, since the FS War Standard replaced this copy in the packer).
 The packer's `SOURCE_OVERRIDES` points S there, so every S output (sheets, both tiers, the atlas cell, the paytable
 tile) comes from the graded copy; the masters are never written. The grade, one set of constants for every frame and
 the tile: a value curve on the red cloth only (hue and saturation keyed; the sun, laurels, pole, finials and fringe left
@@ -43,7 +48,7 @@ alone), its shadows pulled toward crimson #6a0e0e, saturation x 0.85, an edge fa
 edge (x 0.75 at the edge, gone 18 master px in), and the outer gold's highlights lifted 0.30 toward #ffd27a. Alpha and
 frame timing are byte for byte the masters'. A `strong` variant lives next to it in `GRADES` (`--variant strong`).
 Re-run: `python tools/grade_war_standard.py`, then `python tools/pack_symbol_sheets.py --only S` and the stamp.
-Review: `~/Desktop/Manticore Mayhem/feedback/wstandard_r1/`.
+Review: `~/Desktop/Manticore Mayhem/feedback/wstandard_r1/` (lost with `feedback/`).
 
 ## The fit
 

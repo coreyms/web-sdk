@@ -5,7 +5,8 @@ baked titles and the forged glyph atlas, plus the motion tracks and the overlay 
   /Users/corey/Projects/stake-engine/math-sdk/env/bin/python tools/build_stinger_assets.py [--src DIR] [--reference FILE]
                                                    [--out-dir DIR] [--no-grade] [--tiers full,half[,mid]]
 
-Sources (read only, never written), under --src (default ~/Desktop/Manticore Mayhem/images/ui):
+Sources (read only, never written), under --src (default art-src/images/ui, tools/_paths.py; drafts/ was LOST before the
+move, see tools/ART_SRC.md; the shipped v9d plaque's drop is art-src/images/ui/model/stinger_v9d_drop_rest):
   model/layered/stinger_layered.json + 15 PNGs at 2x     layers in z order, mesh topology, idle_all, the two flares, tier_gain
   model/stinger_{vein,glint,barb,eye_flare,embers}_fx.json, model/stinger_v5_eye_anchors.json     the overlay recipes
   drafts/stinger_{veins,glint,barb,eyes_v2,final_fx}_review/sprites/4x/*.png                      the overlay sprites
@@ -90,7 +91,10 @@ from scipy.ndimage import gaussian_filter
 HERE = Path(__file__).resolve().parent
 APP = HERE.parent
 OUT = APP / "static" / "assets" / "ui" / "stinger"
-SRC_DEFAULT = Path.home() / "Desktop" / "Manticore Mayhem" / "images" / "ui"
+sys.path.insert(0, str(HERE))
+from _paths import ART_SRC, need  # noqa: E402  (the app's art-src/ folder)
+
+SRC_DEFAULT = Path(ART_SRC) / "images" / "ui"
 
 # texture px per ship px, by atlas group and tier
 TIERS = {
@@ -429,6 +433,8 @@ def main() -> None:
         review = lambda name: fx / "drafts" / name if (fx / "drafts" / name).is_dir() else D / name
     elif args.layered == "4x":
         LM = M / "layered_4x"
+    need("build_stinger_assets", str(LM / "stinger_layered.json"), str(TA / "plaque-text.json"),
+         *(str(review(n)) for n in ("stinger_veins_review", "stinger_barb_review", "stinger_eyes_v2_review", "stinger_final_fx_review", "stinger_glint_review")))
     fxjson = lambda name: json.loads((FM / name if (FM / name).exists() else M / name).read_text())
     OUT.mkdir(parents=True, exist_ok=True)
     lay = json.loads((LM / "stinger_layered.json").read_text())

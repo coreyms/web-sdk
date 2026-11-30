@@ -5,12 +5,12 @@ do it. Not in blender"). A colour grade of the existing renders only: no re-rend
                                                                                          [--out <dir>] [--stills-only]
   ... tools/grade_war_standard.py --armoury [--variant armoury] [--out <dir>]      the Armoury's War Standard frames
 
-Reads (never written):
-  ~/Desktop/Manticore Mayhem/images/symbols/S_war-standard/animation/drop/S_drop_*.png   512 px RGBA, 48 frames
-  ~/Desktop/Manticore Mayhem/images/symbols/S_war-standard/animation/idle/S_idle_*.png   512 px RGBA, 60 frames
-  ~/Desktop/Manticore Mayhem/handoff/assets/tiles/s.webp                                256 px static tile
-Writes (default --out, the folder tools/pack_symbol_sheets.py SOURCE_OVERRIDES reads):
-  ~/Desktop/Manticore Mayhem/images/symbols/S_war-standard/graded_r1/drop/, idle/ (same file names), tile/s.webp
+Reads (never written; under art-src/, tools/_paths.py):
+  art-src/images/symbols/S_war-standard/animation/drop/S_drop_*.png   512 px RGBA, 48 frames
+  art-src/images/symbols/S_war-standard/animation/idle/S_idle_*.png   512 px RGBA, 60 frames
+  art-src/handoff/assets/tiles/s.webp                                256 px static tile (LOST before the move: tools/ART_SRC.md)
+Writes (default --out; tools/pack_symbol_sheets.py has read the FS War Standard instead since 2026-10-29, so no build reads it):
+  preview-out/S_war-standard/graded_r1/drop/, idle/ (same file names), tile/s.webp
 
 One set of numbers (GRADES below) goes through every frame and the tile identically. The only per-source number is the
 pixel scale: every width is in 512 px master frame pixels, and the 256 tile (which is the packer's cell space) uses
@@ -27,11 +27,11 @@ Steps, all on straight (unpremultiplied) RGB; alpha is copied through untouched:
      GOLD_LIFT. No glow, no outline: only pixels already lit move.
 
 --armoury (Corey 2026-10-17 14:07, "Can it do the same color grade on the scatter in the Armoury?"): the same steps on
-the Armoury's War Standard frames, with the "armoury" numbers. Reads (never written):
-  ~/Desktop/Manticore Mayhem/images/feature_menu_heroes_r1/standard/manifest.json + every frame it lists (5 x 3, 956 x
+the Armoury's War Standard frames, with the "armoury" numbers. Reads (never written; LOST before the move):
+  art-src/images/feature_menu_heroes_r1/standard/manifest.json + every frame it lists (5 x 3, 956 x
   1024 RGBA; the straight-on frame r1c2 is also the Armoury's flat hero and thumb, the set has no flat.png)
 Writes (default --out, the folder tools/build_armoury_assets.py SOURCE_OVERRIDES reads):
-  ~/Desktop/Manticore Mayhem/images/feature_menu_heroes_r1/standard/graded_r1/  same file names + manifest.json (copied)
+  art-src/images/feature_menu_heroes_r1/standard/graded_r1/  same file names + manifest.json (copied)
 The board frames get the packer's pop (pack_symbol_sheets.py POP: saturation x1.3, contrast x1.15, S-curve) AFTER the
 grade; the Armoury build has no such step, so the "armoury" numbers are not the board's: they were fitted so the
 Armoury cloth lands on the SHIPPED board S cloth (darkest 5%, median, brightest 5%: Lab L and C*); the match is noted at GRADES["armoury"].
@@ -47,11 +47,13 @@ from PIL import Image
 from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.path.expanduser("~/Desktop/Manticore Mayhem")
+sys.path.insert(0, HERE)
+from _paths import ART_SRC, PREVIEW_OUT, need  # noqa: E402  (the app's art-src/ and preview-out/ folders)
+WORK = ART_SRC
 S_DIR = os.path.join(WORK, "images", "symbols", "S_war-standard")
 MASTER_CLIPS = {"drop": os.path.join(S_DIR, "animation", "drop"), "idle": os.path.join(S_DIR, "animation", "idle")}
 MASTER_TILE = os.path.join(WORK, "handoff", "assets", "tiles", "s.webp")
-GRADED_DIR = os.path.join(S_DIR, "graded_r1")
+GRADED_DIR = os.path.join(PREVIEW_OUT, "S_war-standard", "graded_r1")  # no build reads it now (see the docstring)
 FIT_CACHE = os.path.join(HERE, "render_symbols", "sheet_fit.json")
 MASTER_PX = 512
 CELL = 256
@@ -220,6 +222,7 @@ def armoury_main():
     out_dir = arg("--out", ARMOURY_GRADED_DIR if variant == "armoury" else ARMOURY_GRADED_DIR + "_" + variant)
     assert os.path.realpath(out_dir) != os.path.realpath(ARMOURY_SRC)
     man_path = os.path.join(ARMOURY_SRC, "manifest.json")
+    need("grade_war_standard --armoury", man_path, MASTER_CLIPS["idle"])
     man = json.load(open(man_path))
     files = [x["file"] if isinstance(x, dict) else x for x in man["frames"]]
     assert ARMOURY_STRAIGHT_ON in files
@@ -248,6 +251,7 @@ def main():
     out_dir = arg("--out", GRADED_DIR if variant == "default" else GRADED_DIR + "_" + variant)
     assert os.path.realpath(out_dir) not in {os.path.realpath(p) for p in MASTER_CLIPS.values()}
     assert not os.path.realpath(out_dir).startswith(os.path.realpath(os.path.join(S_DIR, "animation")))
+    need("grade_war_standard", MASTER_TILE, *MASTER_CLIPS.values())
     os.makedirs(os.path.join(out_dir, "tile"), exist_ok=True)
     tile = Image.open(MASTER_TILE)
     graded = grade(tile, g, tile_px_scale())

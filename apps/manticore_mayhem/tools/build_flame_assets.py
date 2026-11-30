@@ -11,7 +11,8 @@ DROP (read only, never written) is the flame agent's delivery, for example
   meta.json                 per clip: frames, fps, canvas, anchor (canvas px from the top-left), draw_scale
   <clip>/frame_NNNN.png     the loose frames, the whole canvas, straight alpha, from 0001
   <clip>.json / .png        the delivery's own atlas: NOT used (repacked here, tighter, per tier)
---scene (read only; default the folder SCENE_SPEC.source names under .../scene_blockout/lookdev): day_base_<W>.png and
+--scene (read only; default the folder SCENE_SPEC.source names under art-src/images/backgrounds/base/drafts/scene_blockout/
+lookdev, tools/_paths.py, LOST before the move: tools/ART_SRC.md): day_base_<W>.png and
 night_base_<W>.png, the foreground the bowls are in, at the frame's size. Only the RIM LINE is measured from them.
 --phone-scene (read only; default --scene): the same for the phone tier when it has its OWN geometry (2026-11-04, B4: the
 phone tier is the 8 % push, the full tier the 6 %): its bowls are BOWLS_PHONE and its rim line is its own, so the spec's
@@ -65,7 +66,10 @@ APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(APP, 'static', 'assets', 'backgrounds', 'scene')
 SPEC = os.path.join(APP, 'src', 'game', 'flameSpec.ts')
 SCENE_SPEC = os.path.join(APP, 'src', 'game', 'sceneSpec.ts')
-LOOKDEV = os.path.expanduser('~/Desktop/Manticore Mayhem/images/backgrounds/base/drafts/scene_blockout/lookdev')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ART_SRC, need  # noqa: E402  (the app's art-src/ folder)
+
+LOOKDEV = os.path.join(ART_SRC, 'images', 'backgrounds', 'base', 'drafts', 'scene_blockout', 'lookdev')
 
 PHONE_WIDTH = 1600  # build_scene_assets.py PHONE_WIDTH
 FIRE_SHARE = 0.5  # build_scene_assets.py FIRE_SHARE: the shipped fire pass is half the foreground's size
@@ -305,6 +309,8 @@ def main():
     scene = scene_spec()
     FW, FH = scene['frame']
     src = os.path.abspath(os.path.expanduser(args.scene)) if args.scene else os.path.join(LOOKDEV, scene['source'])
+    phone_given = os.path.abspath(os.path.expanduser(args.phone_scene)) if args.phone_scene else src
+    need('build_flame_assets', os.path.join(drop, 'meta.json'), src, phone_given)
     meta = json.load(open(os.path.join(drop, 'meta.json')))['clips']
     for clip in CLIPS:
         if f'flame_{clip}' not in meta:

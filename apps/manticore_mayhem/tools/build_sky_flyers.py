@@ -29,7 +29,7 @@ at DPR 2 (cover fit 0.625 canvas px per frame px: birds near 31.8 x 1.15 = 36.6 
 46.5 x 1.15 = 53.5 = 33.4 CSS px -> 100; the far rows at the largest size their depth allows). Every frame of a row
 shares one transform (the whole cycle's box is fitted into the cell), so the flyer never jumps between frames.
 
-OUTPUT (--out, default ~/Desktop/Manticore Mayhem/images/sky_flyers_r2; r1 was the first pass, 2026-11-01):
+OUTPUT (--out, default art-src/images/sky_flyers_r2, tools/_paths.py; r1 was the first pass, 2026-11-01):
   frames/<kind>_<row>_<frame>.png      the cells
   atlas/<birds|bats>.json|webp         the atlases (lossless webp, exact), frame names bird_<row>_<frame>.png and
                                        bat_<row>_<frame>.png, the rows stacked, the frames left to right
@@ -52,7 +52,10 @@ from PIL import Image, ImageDraw, ImageFilter
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENE_OUT = os.path.join(APP, 'static', 'assets', 'backgrounds', 'scene')
 SPEC_TS = os.path.join(APP, 'src', 'game', 'sceneSpec.ts')
-DEFAULT_OUT = os.path.expanduser('~/Desktop/Manticore Mayhem/images/sky_flyers_r2')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ART_SRC  # noqa: E402  (the app's art-src/ folder)
+
+DEFAULT_OUT = os.path.join(ART_SRC, 'images', 'sky_flyers_r2')  # build_scene_assets.py --sky reads atlas/ from here
 
 SS = 4
 FRAMES = 16

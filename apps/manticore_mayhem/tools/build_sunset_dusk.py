@@ -9,8 +9,9 @@ ellipse on the citadel, the floor band).
   math-sdk/env/bin/python tools/build_sunset_dusk.py [--src DIR]
 
 --src: the folder with the sunset painting as shipped before the dusk (backdrop-sunset[-phone].webp,
-portrait-backdrop-sunset[-phone].webp; default ~/Desktop/_archive/manticore_sunset_old_2026-11-17, where they were moved
-when the dusk shipped). The day foregrounds and day ridges are read from static/assets/backgrounds/scene/ (unchanged).
+portrait-backdrop-sunset[-phone].webp; default art-src/_desktop_archive/manticore_sunset_old_2026-11-17, tools/_paths.py:
+the four files as shipped before the dusk, taken from git (web-sdk d58d41d7^), since the Desktop archive they were moved
+to when the dusk shipped is gone). The day foregrounds and day ridges are read from static/assets/backgrounds/scene/ (unchanged).
 Writes into static/assets/backgrounds/scene/, both tiers (full, -phone), both scenes:
   backdrop-sunset, portrait-backdrop-sunset      the sunset painting re-graded (replaces the shipped painting)
   ridge-sunset, portrait-ridge-sunset            the graded painting's own skyline cut-out (NEW: the day cut-out does
@@ -33,7 +34,10 @@ from scipy import ndimage as ndi
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENE = os.path.join(APP, 'static', 'assets', 'backgrounds', 'scene')
-SRC_DEFAULT = os.path.expanduser('~/Desktop/_archive/manticore_sunset_old_2026-11-17')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import DESK_ARCHIVE, need  # noqa: E402  (the app's art-src/_desktop_archive/ folder)
+
+SRC_DEFAULT = os.path.join(DESK_ARCHIVE, 'manticore_sunset_old_2026-11-17')
 FRAME = {'landscape': (2560, 1440), 'portrait': (1440, 2560)}
 RIDGE_BOX = {'landscape': (0, 72, 2560, 400), 'portrait': (0, 376, 1440, 592)}  # SCENE_SPEC(.PORTRAIT).sky.ridge
 Q = {'backdrop': 90, 'ridge': 90, 'fore': 88}
@@ -187,6 +191,7 @@ def main():
     ap.add_argument('--src', default=SRC_DEFAULT, help='the sunset painting as shipped before the dusk')
     args = ap.parse_args()
     C = DUSK
+    need('build_sunset_dusk', *(os.path.join(args.src, fname(layout, 'backdrop-sunset', tier)) for layout in FRAME for tier in ('full', 'phone')))
     for layout in ('landscape', 'portrait'):
         full = rgba(os.path.join(args.src, fname(layout, 'backdrop-sunset', 'full')))[..., :3]
         A_full, P_full = matte(layout, full)
