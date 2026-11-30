@@ -57,3 +57,7 @@ packages/e2e/math-testing/*/*.json
 packages/e2e/math-testing/*/*.png
 packages/e2e/math-testing/*/*.txt
 packages/e2e/math-testing/__pycache__/*__pycache__/
+
+# Python caches, and the mp3 sound sprite the audio builder writes (never committed; ogg and m4a are the shipped pair)
+__pycache__/
+apps/*/static/assets/audio/sounds.mp3
