@@ -167,7 +167,7 @@ events (`game/bookEventHandlerMap.ts`). Every decision taken is one line in `doc
 - CSS `filter` in the HTML chrome, allowed as shipped (rule R2): only the `.slot-btn` hover and press lift
   (`ui/ChromeStyles.svelte` lines 124 and 127). The glass dock (`ui/hud/hud.css`, `ui/hud/HudStyles.svelte`) uses none.
   No masks or Pixi filters exist in this app (rule R9).
-- Touch (rule L4): drawn portrait keys from 34 px (`ROW6`, `hudLayout.ts` line 63), hit area grown to 44 CSS px by
+- Touch (rule L4), dock only (rollback): drawn portrait keys from 34 px (`ROW6`, `hudLayout.ts` line 63), hit area grown to 44 CSS px by
   `.hit::after` (`ui/hud/hud.css` lines 77 to 83).
 - `game/scoreboard/layout.ts` reads the window on every layout pass (line 4, rule L3). Its faces are then laid out for the
   renderer's resolution by the smallest dot rule (`ledPitchGeo`, under Win presentation); `scoreboard.ts` asks again every
@@ -243,15 +243,16 @@ events (`game/bookEventHandlerMap.ts`). Every decision taken is one line in `doc
     message at 18 windows and each screen density: inside its face, no two lines over each other, nothing under the press
     screen's light string, no heavy face under 9 LEDs; the font pairs), `tools/led_warm_check.mjs` section 5 (the grid made
     ahead, dot for dot). In a browser: `led_board_probe.mjs` sections `rule` and `density`, `__reindeer.scoreboardLeds()`.
-- Not built yet (README): win tiers and the big-win count-up, the max win scene. When they land they follow the
-  recipe's house pacing and max win standard.
+- Win tiers and the big win count-up are built (2026-11-16): the LED scoreboard's ladder, Big to Max
+  (`game/scoreboard/show.ts`, `LED_BOARD.tiers`), counted by the house pacer; a capped round shows MAX WIN there and
+  on the max win wrap-up card (`ui/RoundCard.svelte`). Do not build a second tier system.
 
 ## Dev hook and probes
 
 - `window.__reindeer` (DEV only; `components/Board.svelte` line 993 and the systems that extend it): `atRest()`,
   `board()`, `gameType()`, `boardLayout()`, `road()`, `setBoard()`, `signal(color)`, `step(ms, n)`, `clipMemory()`,
   `fixtures.*`, `tune`, `gpuWarm`. The README's table is the full list.
-- Probes live in this app, `tools/*_probe.mjs` (30 today), inside the web-sdk repo. `node tools/probe_impact.mjs
+- Probes live in this app, `tools/*_probe.mjs`, inside the web-sdk repo. `node tools/probe_impact.mjs
   --game reindeer` (parent repo) names the ones a change touches. Decimus runs them; builders never run a browser on
   the Mac.
 - Art builders: `tools/build_assets.py`, `tools/build_columns.py` and the other `tools/build_*.py` (math env Python, run

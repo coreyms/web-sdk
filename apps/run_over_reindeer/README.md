@@ -37,8 +37,10 @@ local fixture rounds (below). Ports 3007 / 3008 / 3013 and 8443 / 8444 belong to
   title sign, held columns, retrigger, the floor top-up, the max win card, resume in the middle of a round.
 - The feature menu (The Fast Lane): Free Spins buy, Super buy, one Ante card with a three stop slider, with the
   simulation's odds (`src/game/featureMenuData.ts`, marked provisional).
-- NOT built: win tiers and the big win count-up, the max win scene, the reindeer's run cycle (a still slides), final
-  sounds (all borrowed from Manticore), the Ante modes' books.
+- Win tiers and the big win count-up: the LED scoreboard's ladder, Big to Max (`src/game/scoreboard/show.ts`,
+  `LED_BOARD.tiers`, 2026-11-16); a capped round shows MAX WIN there and on the max win card.
+- NOT built: the reindeer's run cycle (a still slides), final sounds (all borrowed from Manticore), the Ante modes'
+  books.
 - Outcomes only ever come from book events (`src/game/bookEventHandlerMap.ts`). Nothing here works a win out.
 
 ## Fixture rounds (dev only)

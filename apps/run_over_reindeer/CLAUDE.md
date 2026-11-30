@@ -16,8 +16,9 @@ A 5 x 4, 12 line slot drawn as a sideways four lane road, forked from Manticore 
 - Math and the event contract: `math-sdk/games/run_over_reindeer/` (`EVENT_SCHEMA.md` is the contract).
 
 ## Submission
-- Reindeer goes back to Stake as the same game, with a change-log write-up (Corey: "Change-log write up").
-- Once the improvements are done, one blind harsh review runs first (job type review in `tools/BRIEF_RULES.md`).
+- Reindeer went back to Stake as the same game, with a change-log write-up (Corey: "Change-log write up").
+- Build 4474b846 is uploaded to Stake (Corey, 2026-11-28). Next: Stake's verdict. A new blind review runs only
+  when a brief asks (job type review in `tools/BRIEF_RULES.md`).
 - Only Corey uploads to Stake.
 
 ## Ports and running it
