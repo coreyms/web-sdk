@@ -2,20 +2,22 @@
 
 The root `CLAUDE.md` and `tools/BRIEF_RULES.md` apply. This file holds this game's working facts; its rendering,
 layout and HUD rules are in `HOUSE_RULES.md` beside this file and in the `slot-house-rules` skill.
-An 8 x 8 cluster drop slot with doubling multiplier tiles, forked from Angry Mantis on 2026-09-22. It goes to Stake
+LIVE on Stake as Manticore Unleashed since 2026-11-27 (build 8fa9fdde). Frozen: math, frontend and look. Any change
+needs Corey's word and a new Stake review.
+An 8 x 8 cluster drop slot with doubling multiplier tiles, forked from Angry Mantis on 2026-09-22. It went to Stake
 as a NEW game, Manticore Unleashed; the folder keeps its old name.
 
 ## Where the work happens
 - Merge tree: the main web-sdk tree `/Users/corey/Projects/stake-engine/web-sdk` on branch `angry-mantis`
   (upstream `coreyms/angry-mantis`). Corey's dev server runs from this tree on port 3013: never stop it.
-- Builders: a worktree `/Users/corey/Projects/stake-engine/web-sdk-wt-<name>` on `wip/<name>` (recent Manticore
-  branches end in `m`, for example `wip/ringbackm`, `wip/keym`). The main session merges into `angry-mantis`.
+- Builders: a worktree `/Users/corey/Projects/stake-engine/web-sdk-wt-<name>` on `wip/<name>`. The main session
+  merges into `angry-mantis`.
 - Probes live in the parent repo (`tools/manticore/`), so a probe change is a paired parent commit by full path.
 - Math and the event contract: `math-sdk/games/manticore_mayhem/` (`EVENT_SCHEMA.md` is the contract).
 - Source art the `tools/` build scripts read: the app's git-ignored `art-src/` (roots in `tools/_paths.py`), moved in
   from `~/Desktop/Manticore Mayhem` on 2026-11-30. No build reads the Desktop. Many inputs were lost before the move,
   so most art builds cannot run again; `tools/ART_SRC.md` lists each script's inputs and status. The look is final.
-- Changes for the submission are logged in `docs/reviews/manticore-changes-1.0.05.md` (parent repo).
+- The log of what shipped: `docs/reviews/manticore-changes-1.0.05.md` (parent repo).
 - No spec file is in the repo. The README's old spec path (`~/Projects/manticore/docs/manticore-spec.md`) no longer
   exists and its milestone 1 description is out of date; trust the code, this file and `HOUSE_RULES.md`.
 
@@ -55,7 +57,7 @@ From the app folder: `node scripts/stamp-assets.mjs`, `nice -n 19 pnpm build`,
 
 ## Game specific rules
 - Masks in code today: the fall-layer mask (`src/components/BoardCells.svelte` line 116) and the searchlight's
-  column mask (`src/components/Anticipation.svelte` line 107). Add no others.
+  column mask (`src/components/Anticipation.svelte`, `light.mask`). Add no others.
 - Reviews of Manticore Unleashed are blind: no review history, change logs or past ratings in a review brief.
 - Scenario is never used for this game.
 - The stinger's tail bulb and barb stay rigid: never smoothed, reoriented or flipped; one pitch-only elbow hinge.

@@ -1,6 +1,6 @@
 # Angry Mantis house rules
 
-Angry Mantis is LIVE and FROZEN (math and frontend; 1.0.13 uploaded 2026-10-17). Read this before touching
+Angry Mantis is LIVE and FROZEN (math and frontend; 1.0.14 uploaded). Read this before touching
 rendering, layout, win presentation, reels or the HTML chrome in `web-sdk/apps/angry_mantis`. The cross-game traps
 (R1 to R10, S1 to S5, L1 to L6, G1 to G3, measuring) are in the `slot-house-rules` skill; this file holds only what is
 specific to this game. Moved from the old `angry-mantis-house-rules` skill (last edited 2026-09-10) on 2026-11-21;
@@ -68,7 +68,7 @@ MCP's Chrome (`https://localhost:8443/fair/state`, Advanced, Proceed).
   `ui/AutoplayModal.svelte` lines 33 to 37), where the sheet scrolls.
 - **Game Info is full screen**: `.panel` at `inset: 0`, no margin or radius, sticky head + underlined tab strip,
   reading column capped at 880 and centered. Phone touch targets: 40px close buttons and limit chips in portrait (the
-  412 master lands at about 0.95 CSS px per unit).
+  412 master lands at about 0.95 CSS px per unit). Known exception to rule L4 (44 CSS px), frozen game; never copy.
 - **Chow Line**: no headline, no header art (the mantis heads and scatter tile came off on Corey's call); a card whose
   mode is armed shows ON with SWITCH OFF / UNLOAD (`controls.cancelArmed`). The HUD feature button DISARMS when
   something is armed instead of opening the modal (`ui/controls.svelte.ts` line 173), so that state is only reachable
@@ -113,7 +113,7 @@ MCP's Chrome (`https://localhost:8443/fair/state`, Advanced, Proceed).
 ## Test gates: run after touching reels, layout, presentation or network handling
 
 These are browser runs: never by a builder on the Mac. From the parent repo root, with the mock RGS
-(`math-sdk/env/bin/python tools/mock_rgs.py`) and `pnpm dev` (port 3007) running, and `PW=<dir containing playwright's node_modules>`:
+(`math-sdk/env/bin/python tools/mock_rgs.py`) and `pnpm dev` (port 3007) running, and `PW=$HOME/.npm/_npx/e41f203b7505f1fb/node_modules`:
 
 - `NODE_PATH=$PW node tools/drift_test.js`: symbol grid drift over 200 spins
 - `NODE_PATH=$PW node tools/orientation_test.js`: rotation flips, WebGL context loss, heap, touch targets

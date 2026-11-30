@@ -1,5 +1,8 @@
 # Manticore Mayhem house rules
 
+LIVE on Stake as Manticore Unleashed since 2026-11-27 (build 8fa9fdde). Frozen: math, frontend and look. Any change
+needs Corey's word and a new Stake review. This file is the record of how it was built.
+
 Read before touching rendering, layout, the HUD, win presentation or the board in `web-sdk/apps/manticore_mayhem`
 (current in the main `web-sdk` tree, branch `angry-mantis`). The cross-game traps are in the `slot-house-rules` skill
 (R1 to R10, S1 to S5, L1 to L6, G1 to G3, measuring); this file holds this game's numbers and files. Every number
@@ -203,12 +206,12 @@ loop, every move book driven).
   the house rules they keep (no filters, no texture created after the files land: `game/flames.ts` line 17,
   `game/scene.ts` line 45, `game/sky.ts` line 41).
 - Masks (rule R9): two exist and no others may be added: the fall layer's (`components/BoardCells.svelte` line 116)
-  and the searchlight's column mask (`components/Anticipation.svelte` line 107).
+  and the searchlight's column mask (`components/Anticipation.svelte`, `light.mask`).
 
 ## Dev hook and probes
 
 - `window.__manticore` (`components/Board.svelte` line 89): `atRest()`, `idle()` (wait for BOTH: atRest is true between
   the press and the first reveal), `gameType()`, `bonusMode()`, `board()` (board[reel][row]), plus per-system objects
   (`creature`, `flames`, `stinger`, `plaque`, `sky`, `fx` and more).
-- Probes live in the parent repo, `tools/manticore/*_probe.js` (57 today). `node tools/probe_impact.mjs --game
+- Probes live in the parent repo, `tools/manticore/*_probe.js`. `node tools/probe_impact.mjs --game
   manticore` names the ones a change touches. Decimus runs them; builders never run a browser on the Mac.
