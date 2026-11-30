@@ -7,7 +7,7 @@ tool shipped.
   node scripts/stamp-assets.mjs          (afterwards, from the app folder)
 
 DROP (read only, never written) is the flame agent's delivery, for example
-/Volumes/manticore/rig-review/2026-10-11/flames-drop-1 :
+/Volumes/slots/manticore-unleashed/review/rig-review/2026-10-11/flames-drop-1 :
   meta.json                 per clip: frames, fps, canvas, anchor (canvas px from the top-left), draw_scale
   <clip>/frame_NNNN.png     the loose frames, the whole canvas, straight alpha, from 0001
   <clip>.json / .png        the delivery's own atlas: NOT used (repacked here, tighter, per tier)

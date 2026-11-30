@@ -20,8 +20,8 @@ prep_2026-10-13/ (the in-repo copy was the drop 3 one); this is that file with t
 shipped set (drop 4 + the glow add-on) is rebuilt with:
 
   /Users/corey/Projects/stake-engine/math-sdk/env/bin/python tools/build_creature_assets.py \
-      --drops /Volumes/manticore/rig-review/2026-10-13 --looks day,super,epic \
-      --addon /Volumes/manticore/rig-review/2026-10-13/drop-4-glow-addon --out <scratch folder>
+      --drops /Volumes/slots/manticore-unleashed/review/rig-review/2026-10-13 --looks day,super,epic \
+      --addon /Volumes/slots/manticore-unleashed/review/rig-review/2026-10-13/drop-4-glow-addon --out <scratch folder>
   then copy <out>/{day,super,epic,shared} into static/assets/sprites/creature and <out>/creatureSpec.ts into src/game.
 
   /Users/corey/Projects/stake-engine/math-sdk/env/bin/python build_creature_assets.py \
@@ -99,10 +99,10 @@ set with one spec:
                         so every page takes the worker decode and the strip upload (game/stripUpload.ts refuses a multipack)
 The shipped drop 8 set is rebuilt with:
   /Users/corey/Projects/stake-engine/math-sdk/env/bin/python tools/build_creature_assets.py \\
-      --drops /Volumes/manticore/rig-review/2026-11-09 --drop drop-8 --looks day,super,epic \\
-      --addon /Volumes/manticore/rig-review/2026-11-09/drop-8-glow-addon \\
-      --extra-drops /Volumes/manticore/rig-review/2026-11-10 --extra-drop drop-8-wins \\
-      --extra-addon /Volumes/manticore/rig-review/2026-11-10/drop-8-glow-addon-wins \\
+      --drops /Volumes/slots/manticore-unleashed/review/rig-review/2026-11-09 --drop drop-8 --looks day,super,epic \\
+      --addon /Volumes/slots/manticore-unleashed/review/rig-review/2026-11-09/drop-8-glow-addon \\
+      --extra-drops /Volumes/slots/manticore-unleashed/review/rig-review/2026-11-10 --extra-drop drop-8-wins \\
+      --extra-addon /Volumes/slots/manticore-unleashed/review/rig-review/2026-11-10/drop-8-glow-addon-wins \\
       --pages-standalone --shade --jobs 3 --out <scratch folder>
   then copy <out>/{day,super,epic,shared} into static/assets/sprites/creature and <out>/creatureSpec.ts into src/game, and
   run tools/build_creature_still.py.
