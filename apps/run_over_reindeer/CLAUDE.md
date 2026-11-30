@@ -34,7 +34,7 @@ A 5 x 4, 12 line slot drawn as a sideways four lane road, forked from Manticore 
   `node --experimental-strip-types tools/check_fixtures.mjs` checks every line win agrees with the frontend.
 - Social mode: `?social=true`.
 
-## Dev hook: `window.__reindeer` (DEV only)
+## Dev hook: `window.__reindeer` (DEV and staging builds, never the Stake build)
 - `tune` (live `TUNE` numbers from `src/game/constants.ts`), `tuneJson()`, `clock(rate)`, `step(ms, n)`, `road()`,
   `atRest()`, `board()`, `gameType()`, `boardLayout()`, `setBoard(board)`, `signal(color)`, `clipMemory()`.
 - `fixtures.list()`, `.next(name, sticky)`, `.queue(events, pays)`, `.latency(ms)`, `.log()`, `.clear()`,
