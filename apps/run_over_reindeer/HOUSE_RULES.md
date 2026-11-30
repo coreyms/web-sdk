@@ -28,8 +28,8 @@ events (`game/bookEventHandlerMap.ts`). Every decision taken is one line in `doc
   `RENDER_MAX_PIXELS = 8_300_000`, `RENDER_RESIZE = { settleMs: 250, band: 0.04 }` (`game/constants.ts` lines 2391 to
   2396). `PHONE_TIER` = coarse pointer and short side 500 CSS px or less (`game/deviceTier.ts` line 44).
   `?rescap=` and `?perf=1` are DEV or staging only (`game/staging.ts`, `scripts/check-production-bundle.mjs`).
-- GPU warm-up, a Reindeer-only rule for now (coordinator resolution 2026-11-21; not a cross-game rule, Manticore owes
-  no check) (`game/gpuWarm.ts`): every stage texture goes to the GPU while the player is on the press screen, through
+- GPU warm-up, a rule for every new game since 2026-11-30 (Corey: "NC. Yes"; slot-house-rules R7). It began as a
+  Reindeer-only rule on 2026-11-21; the frozen games, Manticore and Angry Mantis, owe no check (`game/gpuWarm.ts`): every stage texture goes to the GPU while the player is on the press screen, through
   the game's OWN queue (`GPU_WARM.perFrame 1`, `afterSeatMs 200`), skipping sources already resident, destroyed or let
   go. Never `renderer.prepare.upload(stage)`: Pixi 8.8.1's prepare queue still uploads a source destroyed while queued
   (the upright phone's Pixi error in the roam build) or unloaded on purpose, and it also iterates Graphics contexts
